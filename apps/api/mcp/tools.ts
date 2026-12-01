@@ -25,7 +25,13 @@ import { SITE_TZ_LABEL } from "../shared/site-time";
 // 域白名单的判据与 agent 侧是同一份实现(两个面不互相 import,故落在 shared/);
 // 搜索与生图各一份清单,刻意不合一(shared/imagegen-hosts.ts 文件头)
 import { allowedImageHosts, checkImageBaseUrl } from "../shared/imagegen-hosts";
-import { magicMatches } from "../shared/image-magic";
+import {
+  NOTES_ASSET_CONTENT_TYPES,
+  NOTES_ASSET_TYPES,
+  assetPreviewUrl,
+  maxAssetBytesFor,
+  validateNotesAssetBytes,
+} from "../shared/notes-asset";
 import { allowedHosts, checkBaseUrl } from "../shared/websearch-hosts";
 // tab 的闭集与读面(apps/api/site/)共用同一份登记表;两个面不互相 import,故落在 shared/
 import { SITE_TAB_KEYS } from "../shared/site-tabs";
@@ -96,29 +102,6 @@ export function isHttpUrl(value: string): boolean {
  * 变大小写不敏感更省:文件名本来就约定是小写十六进制哈希。
  */
 const ASSET_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,95}$/;
-
-/**
- * 允许的附件类型白名单。
- *
- * **SVG 被刻意排除**,理由与 R5 的图片管线一致:SVG 是可执行文档,
- * 直接访问 `/notes/<系列>/x.svg` 就是在本站同源下打开一份来源不可控的文档 ——
- * 存储型 XSS。这里不做消毒(要引消毒库=新增机制),而是不接受这种输入。
- */
-const ASSET_TYPES: Record<string, string[]> = {
-  "image/webp": ["webp"],
-  "image/png": ["png"],
-  "image/jpeg": ["jpg", "jpeg"],
-  "image/gif": ["gif"],
-};
-
-/**
- * 单个附件上限。base64 传输膨胀 4/3,所以它必须和 `endpoint.ts` 的 `BODY_LIMIT`
- * 配套(4 MiB 原文 ≈ 5.4 MiB 请求体,额度 8 MiB 留足余量)。改一处要改两处。
- *
- * 4 MiB 不是拍脑袋:R5 的图片管线把宽度压到 1600px,存量 56 张里最大的一张
- * 205 KB。定得比「够用」高一个数量级就行,再高只是白送攻击面。
- */
-const MAX_ASSET_BYTES = 4 * 1024 * 1024;
 
 /** 单篇正文上限:vault 里最长的一篇约 12 万字符,1MB 留足余量。 */
 const MAX_CONTENT_BYTES = 1024 * 1024;
@@ -384,8 +367,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     "notes_assets_list",
     {
-      title: "列出正文配图",
-      description: "附件元信息(不含二进制);可按系列过滤。",
+      title: "列出系列附件",
+      description: "附件元信息(含正文配图及 HTML / PPTX 文档,不含二进制);可按系列过滤。",
       inputSchema: { seriesSlug: slug.optional() },
     },
     async (args) =>
@@ -393,6 +376,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         (await store.listAssets(args.seriesSlug)).map((a) => ({
           ...a,
           url: `/notes/${a.seriesSlug}/${a.name}`,
+          previewUrl: assetPreviewUrl(a.seriesSlug, a.name, a.contentType),
           updatedAt: toIso(a.updatedAt),
         })),
       ),
@@ -401,48 +385,64 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     "notes_asset_put",
     {
-      title: "上传正文配图",
+      title: "上传系列附件(配图 / HTML / PPTX)",
       description:
         "二进制以 base64 传入,存进 Postgres 并由 /notes/<seriesSlug>/<name> 提供 —— " +
-        "镜像里不烧任何 notes 内容。允许 webp/png/jpeg/gif;**SVG 不接受**(可执行文档,存储型 XSS)。" +
+        "镜像里不烧任何 notes 内容。允许 webp/png/jpeg/gif(≤4 MiB)、text/html(≤4 MiB)与 pptx(≤20 MiB);" +
+        "**SVG 不接受**(同源存储型 XSS)。HTML/PPTX 支持在线预览(/notes/<seriesSlug>/files/<name> 或正文 ![标题](/notes/<seriesSlug>/<name>))。" +
         "同名重传即覆盖。",
       inputSchema: {
         seriesSlug: slug,
         name: z
           .string()
           .regex(ASSET_NAME_RE, "name 需为**全小写**、不含路径分隔符的文件名")
-          .describe("形如 <内容哈希>.webp;直接进 URL,只收小写(线上按小写扩展名分流)"),
-        contentType: z.enum(Object.keys(ASSET_TYPES) as [string, ...string[]]),
+          .describe("形如 <内容哈希>.webp / demo.html / deck.pptx;直接进 URL,只收小写(线上按小写扩展名分流)"),
+        title: z
+          .string()
+          .max(256)
+          .default("")
+          .describe("可选展示标题(HTML / PPTX 在系列附件列表与预览页显示;省略则显示文件名)"),
+        contentType: z.enum(NOTES_ASSET_CONTENT_TYPES),
         dataBase64: z.string().min(1),
       },
     },
     async (args) =>
       write(ctx, "notes_asset_put", `附件 ${args.seriesSlug}/${args.name}`, async () => {
         const ext = args.name.split(".").pop()?.toLowerCase() ?? "";
+        const allowedExts = NOTES_ASSET_TYPES[args.contentType];
         // 扩展名与 contentType 必须自洽:供图端点按库里的 content_type 出头,
-        // 而浏览器是按 URL 里的扩展名建立预期的。两者不一致 = 一张永远加载不出的图。
-        if (!ASSET_TYPES[args.contentType].includes(ext)) {
+        // 而浏览器与 Caddy/Next rewrite 按 URL 里的扩展名分流。两者不一致 = 无法加载。
+        if (!allowedExts || !allowedExts.includes(ext)) {
           throw new ConflictError(
-            `扩展名 .${ext} 与 contentType ${args.contentType} 不匹配(应为 ${ASSET_TYPES[args.contentType].join("/")})`,
+            `扩展名 .${ext} 与 contentType ${args.contentType} 不匹配(应为 ${(allowedExts ?? []).join("/")})`,
           );
         }
         const bytes = decodeBase64Strict(args.dataBase64);
         if (bytes.length === 0) throw new ConflictError("dataBase64 解出的内容为空");
-        if (bytes.length > MAX_ASSET_BYTES) {
-          throw new ConflictError(`附件超过 ${MAX_ASSET_BYTES} 字节上限(当前 ${bytes.length})`);
+        const maxBytes = maxAssetBytesFor(args.contentType);
+        if (bytes.length > maxBytes) {
+          throw new ConflictError(`附件超过 ${maxBytes} 字节上限(当前 ${bytes.length})`);
         }
-        if (!magicMatches(args.contentType, bytes)) {
-          throw new ConflictError(`文件头与 contentType ${args.contentType} 不符`);
+        const check = validateNotesAssetBytes(args.contentType, bytes);
+        if (!check.ok) {
+          throw new ConflictError(check.reason);
         }
-        return store.putAsset({ ...args, bytes });
+        return store.putAsset({
+          seriesSlug: args.seriesSlug,
+          name: args.name,
+          title: args.title,
+          contentType: args.contentType,
+          bytes,
+          previewUrl: assetPreviewUrl(args.seriesSlug, args.name, args.contentType),
+        });
       }),
   );
 
   server.registerTool(
     "notes_asset_delete",
     {
-      title: "删除正文配图",
-      description: "不检查是否仍被正文引用;删错了会变破图。",
+      title: "删除系列附件",
+      description: "删除配图或 HTML / PPTX 文件;不检查是否仍被正文引用,删错了会变破图或失效预览。",
       inputSchema: { seriesSlug: slug, name: z.string().regex(ASSET_NAME_RE, "name 需为全小写文件名") },
     },
     async (args) =>
@@ -1464,4 +1464,4 @@ export function decodeBase64Strict(input: string): Buffer {
  * 判据实现在 `shared/image-magic.ts`(R-IMAGEGEN 抽出:生图工具对上游响应做的是同一个判定)。
  * 这里保留同名导出,让 mcp.test.ts 不用改。
  */
-export { magicMatches };
+export { magicMatches } from "../shared/image-magic";

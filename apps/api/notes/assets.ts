@@ -37,6 +37,41 @@ function notFound(resp: ServerResponse): void {
   resp.end(JSON.stringify({ error: "not found" }));
 }
 
+export function buildAssetHeaders(
+  contentType: string,
+  file: string,
+  etag: string,
+  wantDownload: boolean,
+): Record<string, string> {
+  const isHtml = contentType === "text/html";
+  const isPptx =
+    contentType === "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+  const headers: Record<string, string> = {
+    "Content-Type": isHtml ? "text/html; charset=utf-8" : contentType,
+    "Cache-Control": CACHE_CONTROL,
+    ETag: etag,
+    // 库里存的是所有者上传的二进制。Content-Type 在上传时已经过白名单 + 魔数/结构校验
+    // (shared/notes-asset.ts),这一条是最后一层:防止浏览器按嗅探结果越权执行。
+    "X-Content-Type-Options": "nosniff",
+  };
+
+  // R-NOTES-RICH(docs/security.md §0 第 14 条):HTML 直链强制锁在 opaque origin 沙箱内,
+  // 即使访客在新标签直接访问 `/notes/<series>/<file>.html`,脚本也无法读取站点 cookie / storage / DOM。
+  // 生产反代 deploy/Caddyfile 对 @notesHtml 同步下发同值头,避免顶层 header 块覆盖掉 sandbox。
+  if (isHtml) {
+    headers["Content-Security-Policy"] = "sandbox allow-scripts; frame-ancestors 'none'";
+  }
+
+  // PPTX 浏览器本就无法原生直览,统一附件下载头(前端 PptxPreview 走 fetch 读 ArrayBuffer 不受此头影响);
+  // 其余类型(图片/HTML)仅在显式 `?download=1` 时触发下载。文件名已过 NAME_RE(仅 ASCII 字母数字._-),无头注入风险。
+  if (wantDownload || isPptx) {
+    headers["Content-Disposition"] = `attachment; filename="${file}"`;
+  }
+
+  return headers;
+}
+
 export const asset = api.raw(
   {
     expose: true,
@@ -77,15 +112,8 @@ export const asset = api.raw(
     }
 
     const etag = `"${row.etag}"`;
-    const headers = {
-      "Content-Type": row.contentType,
-      "Cache-Control": CACHE_CONTROL,
-      ETag: etag,
-      // 库里存的是所有者上传的二进制。Content-Type 在上传时已经过白名单 + 魔数校验
-      // (mcp/tools.ts),这一条是最后一层:即便将来那两道被绕过,浏览器也不会
-      // 按嗅探结果把它当 HTML 执行。
-      "X-Content-Type-Options": "nosniff",
-    };
+    const wantDownload = url.searchParams.get("download") === "1";
+    const headers = buildAssetHeaders(row.contentType, file, etag, wantDownload);
 
     // 条件请求:文件名即内容哈希,常态是浏览器第二次访问直接 304
     const inm = req.headers["if-none-match"];

@@ -171,13 +171,15 @@
    - 行为：自动重新计算字数与 SHA-256 内容哈希；若内容无变化则不更新时间戳。
 10. **`notes_chapter_delete`**（写）：删除指定章节。
     - 入参：`seriesSlug`, `slug`。
-11. **`notes_assets_list`**（只读）：列出系列下的正文图片资源。
-    - 入参：`seriesSlug`。
-12. **`notes_asset_put`**（写）：上传系列配图。
-    - 入参：`seriesSlug`, `fileName`（仅小写哈希文件名如 `abc.webp`）, `contentType`（仅支持 webp/png/jpg/gif）, `base64Data`。
-    - 防御：文件最大 4 MiB，强制做魔数与格式一致性校验，不接受 SVG。
-13. **`notes_asset_delete`**（写）：删除指定正文配图。
-    - 入参：`seriesSlug`, `fileName`。
+11. **`notes_assets_list`**（只读）：列出系列下的附件资源（正文配图及 HTML / PPTX 文档，不含二进制）。
+    - 入参：`seriesSlug`（可选）。
+    - 返回：元信息列表（含 `seriesSlug`, `name`, `title`, `contentType`, `byteSize`, `etag`, `url`, `previewUrl`（HTML/PPTX 专属预览页地址，图片为 `null`）, `updatedAt`）。
+12. **`notes_asset_put`**（写）：上传系列附件（正文配图或可在线预览的 HTML / PPTX 文件）。
+    - 入参：`seriesSlug`, `name`（仅全小写文件名如 `abc.webp` / `demo.html` / `deck.pptx`）, `contentType`（支持 `image/webp` / `image/png` / `image/jpeg` / `image/gif` / `text/html` / `application/vnd.openxmlformats-officedocument.presentationml.presentation`）, `dataBase64`, `title`（可选展示标题，≤ 256 字，常用于系列页附件列表与预览页标题）。
+    - 防御：图片与 HTML 最大 4 MiB，PPTX 最大 20 MiB（对应 `/mcp` 请求体上限 30 MiB）；图片强制魔数一致性校验，HTML 校验有效 UTF-8 且拒二进制伪装，PPTX 校验 ZIP 魔数、必含 `[Content_Types].xml` 与 `ppt/presentation.xml` 且防解压炸弹（条目 ≤ 2000、解压 ≤ 100 MiB）；不接受 SVG。
+    - 呈现：HTML / PPTX 会自动出现在系列目录页「附件与演示」列表并可通过 `/notes/<seriesSlug>/files/<name>` 整页在线预览；在文章正文中写 `![标题](/notes/<seriesSlug>/<name>)` 可内联嵌入预览框，写普通链接 `[标题](/notes/<seriesSlug>/<name>)` 会自动跳往在线预览页。
+13. **`notes_asset_delete`**（写）：删除指定系列附件（配图或 HTML / PPTX 文件）。
+    - 入参：`seriesSlug`, `name`。
 
 ---
 

@@ -19,10 +19,11 @@ const nextConfig: NextConfig = {
       //
       // 【必须按扩展名匹配】数组形式的 rewrites 属于 afterFiles:它在**动态路由之前**
       // 生效。写成 `/notes/:series/:file` 会把文章页 /notes/pi/01 一并劫走。
-      // 限定到图片扩展名,文章页地址(无扩展名)不会命中。
+      // 限定到允许的附件扩展名(图片 + R-NOTES-RICH 的 html/htm/pptx),
+      // 文章页地址(无扩展名)与三段式预览页(`/notes/:series/files/:file`)都不会命中。
       // 生产侧由 deploy/Caddyfile 做同样的扩展名分流。
       {
-        source: "/notes/:series/:file(.+\\.(?:webp|png|jpe?g|gif))",
+        source: "/notes/:series/:file(.+\\.(?:webp|png|jpe?g|gif|html|htm|pptx))",
         destination: "http://127.0.0.1:4000/assets/notes/:series/:file",
       },
       // Skills 的 zip 下载(R-SKILLS):对外 /skills/<name>.zip,api 侧 /assets/skills/<name>.zip

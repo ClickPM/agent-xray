@@ -117,7 +117,7 @@ export default async function ArticlePage({
             )}
           </div>
 
-          <Markdown>{data.contentMd}</Markdown>
+          <Markdown mermaid previewAssets>{data.contentMd}</Markdown>
 
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 40 }} className="m-prevnext">
             {data.prev ? (

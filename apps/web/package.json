@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "katex": "^0.16.47",
+    "mermaid": "^12.4.0",
     "next": "^15.4.0",
+    "pptxtojson": "^3.0.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
