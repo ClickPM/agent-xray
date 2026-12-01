@@ -103,6 +103,28 @@ code {
   margin-top: 0 !important;
 }
 
+/* R-PI-UPGRADE(移植自 @agegr/pi-web@0.20.0):仅作用于 Runtime 聊天区,不影响 Notes / Skills / Source。
+   1. 离屏历史消息 content-visibility: auto 降低超长会话滚动重排开销(#1817);
+   2. 树形目录字符段落与聊天代码块禁用连字(ligatures)以保证框线字符严格对齐(#1707)。 */
+.chat-item-offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.md-chat .md-tree {
+  font-family: var(--font-mono) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+.md-chat pre code {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
 /* R-MOBILE:移动端会话区的助手正文 15/1.75(画板 4b;15 是禁缩放后的正文下限)。
    `components/Markdown` 的排版是**内联样式**写的(与画板逐条对齐),盖过它只能 !important
    —— 与上面 `.md-chat > :first-child` 是同一条既有例外,不是新开的口子。

@@ -1,27 +1,23 @@
-// R-TOOLCARDS:一轮对话的「记录员」—— 喂 pi 会话事件,吐对话流帧与落库 payload。
+// R-TOOLCARDS + R-PI-UPGRADE:一轮对话的「记录员」—— 喂 pi 会话事件,吐对话流帧与落库 payload。
 //
-// 为什么抽成纯函数模块而不是写在 ask.ts 的订阅回调里:会话区的工具调用卡要做到
-// 「实时与回放同源」(任务卡验收 #3),实时帧与落库的 payload 必须出自同一份累积状态;
-// 而这份状态的正确性(偏移、耗时、脱敏、无 end 事件的兜底)要能被 `encore test` 直接
-// 断言,不起真实 provider。ask.ts 只负责把这里的输出发 SSE 与落库。
-//
-// 数据形态(所有者裁定 2026-09-03,任务卡「方案 · 数据形态」):一轮仍是**一条**助手消息,
-// `content` = 全部助手正文按顺序拼接(语义不变,seq 方案不变);`payload` 里加一张
-// **偏移表** —— 每次工具调用记「工具开始执行时 content 已累积的 JS 字符串长度」`at`,
-// 前端按 `at` 把正文切段、把卡片插回去。偏移是 UTF-16 code unit 长度:写入方与切分方
-// 都是 JS,同一字符串往返 Postgres TEXT 不变,不会错位。没有工具调用的一轮**不写 payload**,
-// 与今天的行完全一样(验收 #4)。
-//
-// 脱敏口径不新造(docs/security.md §2 R-TOOLCARDS 补记):inputPreview / resultPreview
-// 一律经 shared/redact.ts 的 previewText,与轨迹流的 argsPreview / resultPreview 是同一个函数、
-// 同一个截断上限、同一套凭据键 / 值清洗。帧与 payload 里**只有摘要字符串,永不带 args / result
-// 的原始结构**。唯一差别是截断标记:画板 2m 裁定卡片展开体的截断由服务端在切断处接
-// `…(已截断)`,所以这里把 previewText 尾部的 `…[+N chars]` 换成这四个字,位置与长度不变。
+// 脱敏口径不新造(docs/security.md §2):inputPreview / resultPreview 一律经 shared/redact.ts 的 previewText,
+// 帧与 payload 里只有摘要字符串与受控嵌套调用摘要(codemodeCalls,不含 cost / model / provider)。
 import { previewText } from "../shared/redact";
+
+export type CodemodeNestedStatus = "running" | "ok" | "error" | "cancelled";
+
+/** R-PI-UPGRADE:codemode 脚本内单次嵌套工具调用的脱敏摘要(永不透出 cost / provider / model)。 */
+export interface CodemodeCallSummary {
+  name: string;
+  args: string;
+  status: CodemodeNestedStatus;
+  durationMs?: number;
+  error?: string;
+}
 
 /** 一次工具调用在会话区的记录(落库 payload 的元素,也是历史回放端点透出的形状)。 */
 export interface ToolCallRecord {
-  /** 与轨迹流同一 id,将来可互相定位(本轮不做) */
+  /** 与轨迹流同一 id,用于双向定位 */
   toolCallId: string;
   name: string;
   /** 工具开始执行时 content 已累积的 JS 字符串长度 —— 卡片插在这个偏移处 */
@@ -33,6 +29,8 @@ export interface ToolCallRecord {
   isError: boolean;
   /** 无 end 事件时缺省 —— 前端显示为错误态、耗时留空 */
   durationMs?: number;
+  /** R-PI-UPGRADE:codemode 脚本的嵌套调用列表(脱敏、有界 ≤ 30 条) */
+  codemodeCalls?: CodemodeCallSummary[];
 }
 
 /** 一轮的处理过程摘要:折叠行(画板 2l)要的四项里的三项,第四项(有无失败)由 toolCalls 派生。 */
@@ -61,7 +59,13 @@ export type TurnFrame =
   | { event: "tool_start"; data: { toolCallId: string; name: string; at: number; inputPreview: string } }
   | {
       event: "tool_end";
-      data: { toolCallId: string; resultPreview: string; isError: boolean; durationMs: number };
+      data: {
+        toolCallId: string;
+        resultPreview: string;
+        isError: boolean;
+        durationMs: number;
+        codemodeCalls?: CodemodeCallSummary[];
+      };
     };
 
 export interface TurnRecorder {
@@ -80,19 +84,45 @@ export interface TurnRecorder {
 const TRUNCATED_MARK = /…\[\+\d+ chars\]$/;
 
 export function preview(value: unknown): string {
-  // 没有入参 / 没有结果就是空串,不把 `undefined` 四个字母画到卡片上
   if (value === undefined) return "";
   return previewText(value).replace(TRUNCATED_MARK, "…(已截断)");
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-/**
- * 工具结果 → 用来做摘要的值。pi 的 AgentToolResult 是 `{content: [{type:"text", text}…], details}`,
- * 直接 JSON 化会让卡片上出现 `{"content":[{"type":"text","text":"…` 这种壳;这里先把文本块
- * 拼起来(与 events.ts 的 summarizeMessage 处理消息正文是同一做法),再过 previewText。
- * 没有文本块(纯图片结果等)或形状不认识时,整个值原样交给 previewText —— 不猜结构。
- */
+const MAX_CODEMODE_CALLS = 30;
+const VALID_NESTED_STATUS = new Set<CodemodeNestedStatus>(["running", "ok", "error", "cancelled"]);
+
+function extractCodemodeCalls(raw: unknown): CodemodeCallSummary[] | undefined {
+  if (!isRecord(raw) || !isRecord(raw.details) || !Array.isArray(raw.details.calls)) return undefined;
+  return sanitizeCodemodeCalls(raw.details.calls);
+}
+
+function sanitizeCodemodeCalls(items: unknown[]): CodemodeCallSummary[] | undefined {
+  const out: CodemodeCallSummary[] = [];
+  for (const item of items) {
+    if (out.length >= MAX_CODEMODE_CALLS) break;
+    if (!isRecord(item) || typeof item.name !== "string" || !item.name) continue;
+    const status = typeof item.status === "string" && VALID_NESTED_STATUS.has(item.status as CodemodeNestedStatus)
+      ? (item.status as CodemodeNestedStatus)
+      : "ok";
+    const entry: CodemodeCallSummary = {
+      name: item.name.slice(0, 64),
+      args: typeof item.args === "string" ? preview(item.args) : "",
+      status,
+    };
+    if (typeof item.durationMs === "number" && Number.isFinite(item.durationMs) && item.durationMs >= 0) {
+      entry.durationMs = Math.round(item.durationMs);
+    }
+    if (typeof item.error === "string" && item.error.trim() !== "") {
+      entry.error = preview(item.error);
+    }
+    // 刻意不取 cost 字段(R-USAGE / R-LEAK:费用永不出服务端)
+    out.push(entry);
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export function resultText(result: unknown): unknown {
   if (isRecord(result) && Array.isArray(result.content)) {
     const parts = result.content
@@ -108,7 +138,6 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
   let text = "";
   let modelRoundTrips = 0;
   const calls: ToolCallRecord[] = [];
-  /** 已 start、未 end 的调用:toolCallId → 下标与开始时刻 */
   const open = new Map<string, { index: number; startedAt: number }>();
 
   return {
@@ -133,7 +162,6 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
           return [];
         }
         case "tool_execution_start": {
-          // pi 总会给 toolCallId;万一没有,用序号兜底 —— 丢一张卡比整轮错位更糟
           const toolCallId =
             typeof event.toolCallId === "string" && event.toolCallId !== ""
               ? event.toolCallId
@@ -158,12 +186,14 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
         case "tool_execution_end": {
           const toolCallId = typeof event.toolCallId === "string" ? event.toolCallId : "";
           const o = open.get(toolCallId);
-          if (!o) return []; // 没见过 start 的 end:不认识,不发帧
+          if (!o) return [];
           open.delete(toolCallId);
           const rec = calls[o.index];
           rec.resultPreview = preview(resultText(event.result));
           rec.isError = event.isError === true;
           rec.durationMs = Math.max(0, now() - o.startedAt);
+          const codemodeCalls = rec.name === "codemode" ? extractCodemodeCalls(event.result) : undefined;
+          if (codemodeCalls) rec.codemodeCalls = codemodeCalls;
           return [
             {
               event: "tool_end",
@@ -172,6 +202,7 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
                 resultPreview: rec.resultPreview,
                 isError: rec.isError,
                 durationMs: rec.durationMs,
+                ...(codemodeCalls ? { codemodeCalls } : {}),
               },
             },
           ];
@@ -182,7 +213,6 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
     },
 
     finish() {
-      // 工具开始了但没有 end(provider 中途 abort):按错误态落库,耗时留空(任务卡「边界」)
       for (const { index } of open.values()) {
         calls[index].isError = true;
         calls[index].resultPreview = "";
@@ -190,7 +220,17 @@ export function createTurnRecorder(now: () => number = Date.now): TurnRecorder {
       open.clear();
       const summary: TurnSummary = { modelRoundTrips, turnMs: Math.max(0, now() - startedAt) };
       if (calls.length === 0) return { summary };
-      return { summary, payload: { v: 1, ...summary, toolCalls: calls.map((c) => ({ ...c })) } };
+      return {
+        summary,
+        payload: {
+          v: 1,
+          ...summary,
+          toolCalls: calls.map((c) => ({
+            ...c,
+            ...(c.codemodeCalls ? { codemodeCalls: c.codemodeCalls.map((n) => ({ ...n })) } : {}),
+          })),
+        },
+      };
     },
   };
 }
@@ -199,9 +239,6 @@ const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v)
 
 /**
  * `messages.payload` → 历史回放端点透出的 `turn`(**字段白名单**,不透传整个 JSONB)。
- *
- * 旧行(payload NULL)、以及任何形状不对的 payload 一律回 undefined —— 前端据此只显示正文
- * (任务卡验收 #5「旧行退化正确」)。单个元素缺 name / at 就丢掉那一个元素,不让整轮退化。
  */
 export function turnFromPayload(payload: unknown): TurnRecord | undefined {
   if (!isRecord(payload) || !Array.isArray(payload.toolCalls)) return undefined;
@@ -217,6 +254,10 @@ export function turnFromPayload(payload: unknown): TurnRecord | undefined {
       isError: c.isError === true,
     };
     if (typeof c.durationMs === "number" && Number.isFinite(c.durationMs)) rec.durationMs = c.durationMs;
+    if (Array.isArray(c.codemodeCalls)) {
+      const calls = sanitizeCodemodeCalls(c.codemodeCalls);
+      if (calls) rec.codemodeCalls = calls;
+    }
     toolCalls.push(rec);
   }
   if (toolCalls.length === 0) return undefined;

@@ -74,11 +74,11 @@ import {
   type AvailableSkills,
 } from "./skills-catalog";
 import { setSessionTitleAsAgent } from "./title-db";
-import { SKILL_LOAD_TOOL, SKILL_RUN_TOOL } from "./tool-names";
+import { CODEMODE_TOOL, SKILL_LOAD_TOOL, SKILL_RUN_TOOL, SUBAGENT_TOOL } from "./tool-names";
 import { MAX_CITATIONS, runWebSearch, WebSearchError, type WebSearchPhase } from "./websearch";
 import { loadActiveWebSearchConfig, type ActiveWebSearchConfig } from "./websearch-config";
 
-export { SKILL_LOAD_TOOL, SKILL_RUN_TOOL };
+export { CODEMODE_TOOL, SKILL_LOAD_TOOL, SKILL_RUN_TOOL, SUBAGENT_TOOL };
 
 /** 单个工具结果的字符上限。超出截断并显式标注,不静默丢尾巴。导出给 Tools 面板的脚注用。 */
 export const MAX_RESULT_CHARS = 8_000;
@@ -1559,10 +1559,50 @@ export const SESSION_TOOL_REGISTRY: Readonly<Record<string, SessionToolFactory>>
   [SESSION_RENAME_TOOL]: sessionRename,
 });
 
+/**
+ * R-PI-UPGRADE:pi 1.7.0 内置 `codemode` 工具的只读目录元信息(Tools 面板 + 守卫共用)。
+ * 实际实现由 `runtime.ts` 在注册阶段通过 `pi.createCodemodeExtension({ models: false })` 提供,
+ * 不在这里构造 execute,且永远禁用 `models` 命名空间与内置 MCP。
+ */
+export const CODEMODE_META: ToolMeta = {
+  name: CODEMODE_TOOL,
+  label: "沙箱脚本编排",
+  description:
+    "在隔离的 QuickJS-WASM 沙箱中执行一段 JavaScript 脚本,通过 `tools.*` 批量并发或串行调用当前会话已授权的工具并对结果做聚合/过滤。" +
+    "无文件系统、无网络、无 `process.env`、无 `models` 目录;脚本内每次嵌套工具调用均经守卫与配额检查。",
+  promptSnippet: "在 QuickJS-WASM 沙箱内运行 JavaScript 批量编排已授权工具",
+  parameters: {
+    type: "object",
+    properties: {
+      code: {
+        type: "string",
+        description: "要在 QuickJS-WASM 沙箱内执行的 JavaScript 源码（可用 tools.* / Promise.allSettled / return / text() / store() / load()）",
+        minLength: 1,
+        maxLength: 32_768,
+      },
+    },
+    required: ["code"],
+    additionalProperties: false,
+  },
+  output: "脚本返回或 text() 输出的汇总文本，以及嵌套工具调用列表（状态与耗时）。",
+  outputNote: "QuickJS-WASM 堆上限 256 MiB、并发 worker 受限；脚本内不能访问 models / 文件系统 / 网络 / MCP。",
+};
+
+/** researcher 子 Agent 允许继承的只读工具闭集(与 subagent.ts 保持一致,不引入循环依赖)。 */
+const SUBAGENT_READ_ONLY_NAMES = new Set<string>([
+  "notes_list_series",
+  "notes_get_chapter",
+  "notes_search",
+  "source_list",
+  "source_read",
+  "source_search",
+  SKILL_LOAD_TOOL,
+]);
+
 // ───────────────────── 启停:tool_config → 注册集合 ─────────────────────
 
 export interface EnabledTools {
-  /** 本次启用的**全部**工具名(无状态的 + 会话绑定的);指纹由它算出 */
+  /** 本次启用的**全部**工具名(无状态的 + 会话绑定的 + 扩展提供的);指纹由它算出 */
   names: string[];
   /** 其中**无状态**工具的实现,可直接交给 createAgentSession */
   definitions: ToolDefinition[];
@@ -1579,6 +1619,10 @@ export interface EnabledTools {
    * (否则是空集合);守卫扩展与注入扩展在建会话时拿的就是这一份(runtime.ts)。
    */
   skills: AvailableSkills;
+  /** R-PI-UPGRADE:是否启用 pi 1.7.0 内置 codemode 扩展(`models: false`,无 MCP) */
+  codemodeEnabled?: boolean;
+  /** R-PI-UPGRADE:是否启用内置只读 researcher subagent 工具 */
+  subagentEnabled?: boolean;
   /**
    * 集合变了就要重建会话(会话的工具集在创建时定格),判据是这个值。
    *
@@ -1595,12 +1639,8 @@ export interface EnabledTools {
  *
  * 返回的 `names` 与 `definitions` 必须成对使用:`createAgentSession` 的 `tools` 是白名单、
  * `customTools` 是实现,名字对不上的那一半会静默失效(白名单里多一个名字 = 一个不存在的
- * 工具,实现里多一个 = 永远不会被激活)。
- *
- * 【为什么会话绑定工具可以被这里筛掉】「一个会话只命名一次」的第一道闸:
- * 已经命名过的会话(`needsTitle === false`)干脆不注册 `session_rename` ——
- * 模型看不见它,也就不会在后续每一轮都试着调一次、再被库里的 WHERE 条件挡回去。
- * 第二道闸在 SQL 里(`WHERE title_source = 'derived'`),两道都在是刻意的。
+ * 工具,实现里多一个 = 永远不会被激活)。唯一例外是扩展工具 `codemode`:它的实现由
+ * `createCodemodeExtension` 注册,所以只在 `names` 里、不在 `definitions` 里。
  */
 export function buildSessionTools(
   enabled: EnabledTools,
@@ -1611,8 +1651,6 @@ export function buildSessionTools(
   for (const name of enabled.sessionScoped) {
     if (name === SESSION_RENAME_TOOL && !ctx.needsTitle) continue;
     if (name === GENERATE_IMAGE_TOOL) {
-      // 【R-IMAGEGEN】既要配置又要会话身份,在这里现构造。配置为空不该发生
-      // (loadEnabledTools 读不到配置就不会列它),真发生了就当没这个工具,别注册一个必然失败的
       if (!enabled.imageGen) continue;
       names.push(name);
       definitions.push(makeGenerateImageTool(enabled.imageGen, ctx));
@@ -1620,6 +1658,9 @@ export function buildSessionTools(
     }
     names.push(name);
     definitions.push(SESSION_TOOL_REGISTRY[name](ctx));
+  }
+  if (enabled.codemodeEnabled && !names.includes(CODEMODE_TOOL)) {
+    names.push(CODEMODE_TOOL);
   }
   return { names, definitions };
 }
@@ -1629,18 +1670,6 @@ let lastLoggedFingerprint: string | undefined;
 
 /**
  * 读 `tool_config` 决定本次会话注册哪些工具。
- *
- * 两道过滤,顺序不能反:
- *   1. **名字必须落在四处之一**(无状态的 `TOOL_REGISTRY`、会话绑定的
- *      `SESSION_TOOL_REGISTRY`,或外呼组的 `web_search` / `generate_image` —— 它们不在任何表里,
- *      由 `makeWebSearchTool` / `makeGenerateImageTool` 按配置构造)。表是所有者可写的,
- *      而「凭一个名字就注册一个工具」这件事根本不存在 —— 落到这里的未知名字只会被丢掉。
- *   2. **dangerous 工具需要服务器 env 双闸**。表里 enabled=true 只是第一闸;
- *      没有 `XRAY_UNLOCK_DANGEROUS_TOOLS=1` 就不注册(docs/security.md §1 第 1 层)。
- *      「谁是 dangerous」按代码里的 `DANGEROUS_TOOLS`(R-SKILLS-2 起是 `skill_run`)**或**表里的那一位判 ——
- *      表里那一位只能加不能减,否则持管理 token 的人改一行就把 env 闸拆了(codex 第 2 轮 P1)。
- *
- * 读 env 发生在**注册**环节而不是工具体内 —— 工具本身仍是纯函数(见文件头第 1 条)。
  */
 export async function loadEnabledTools(): Promise<EnabledTools> {
   const rows = await db.rawQueryAll<{ name: string; dangerous: boolean }>(
@@ -1648,30 +1677,20 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
   );
   const unlocked = process.env[DANGEROUS_UNLOCK_ENV] === "1";
 
-  // 【只在真的要用时才读 websearch 配置】关着的时候多打一次库、多解一次密,
-  // 都是白花的 —— 而且解密失败会记一行与当前配置无关的错误日志。
-  // 这里连 dangerous 闸一起判:被闸住的话这个名字后面本来就会被丢掉。
   const webSearchRow = rows.find((r) => r.name === WEB_SEARCH_TOOL_NAME);
   const webCfg =
     webSearchRow && !(isDangerous(webSearchRow) && !unlocked)
       ? await loadActiveWebSearchConfig()
       : null;
-  // 同一套判断,第二个外呼工具(R-IMAGEGEN)
   const imageGenRow = rows.find((r) => r.name === GENERATE_IMAGE_TOOL);
   const imgCfg =
     imageGenRow && !(isDangerous(imageGenRow) && !unlocked)
       ? await loadActiveImageGenConfig()
       : null;
-  // 【R-SKILLS-2】可用 skill 集合只在两个工具至少一个过了闸时才算(要读 skills 两张表并在 SQL 侧算哈希);
-  // sandbox_config 只在 skill_run 过了闸时才读。运行器地址(env)也只在这里读一次 —— 工具体内不读 process.env。
-  // skill_run 的高危身份按代码里的 DANGEROUS_TOOLS 判,不只看表里那一位。
   const skillLoadRow = rows.find((r) => r.name === SKILL_LOAD_TOOL);
   const skillRunRow = rows.find((r) => r.name === SKILL_RUN_TOOL);
   const skillLoadGated = !!skillLoadRow && !(isDangerous(skillLoadRow) && !unlocked);
   const skillRunGated = !!skillRunRow && !(isDangerous(skillRunRow) && !unlocked);
-  // 【两档运行器,按 skill 清单里的 network 路由】(R-WEBFETCH)none 档地址不合法 → skill_run 整个不注册(下面的循环);
-  // none 档合法而 egress 档不合法 → skill_run 照常注册,只是 egress 档的 skill 不进可用集合(loadAgentSkills 按
-  // runnable 过滤并记原因)。skill_run 没开时不按档次过滤:只有 skill_load 的会话读 SKILL.md 不需要运行器。
   const runners = skillRunGated ? resolveRunnerTargets(process.env) : null;
   const runnable = runners?.none ? runnableNetworks(runners) : undefined;
   const skills = skillLoadGated || skillRunGated ? await loadAgentSkills(runnable) : emptySkills();
@@ -1682,8 +1701,10 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
   const definitions: ToolDefinition[] = [];
   const sessionScoped: string[] = [];
   const dropped: string[] = [...skills.dropped];
+  let codemodeEnabled = false;
+  let subagentRequested = false;
+  let subagentEnabled = false;
   if (runners?.none && !runners.egress) {
-    // 值本身不进日志(那可能是一段随便什么东西);哪一档、哪个变量说清楚就够
     dropped.push(`egress 档运行器(${RUNNER_URL_ENVS.egress} 不合法:只接受 ${DEFAULT_RUNNER_URLS.egress} 或 http://127.0.0.1:<port>)`);
   }
   for (const row of rows) {
@@ -1691,13 +1712,20 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
     const isImageGen = row.name === GENERATE_IMAGE_TOOL;
     const isSkillLoad = row.name === SKILL_LOAD_TOOL;
     const isSkillRun = row.name === SKILL_RUN_TOOL;
-    // 【必须是 hasOwn 而不是 `in`】(codex 初审 P3)`in` 会走到 Object.prototype 上:
-    // 一个叫 `constructor` 的行(`tool_config_set` 的 snake_case 校验放行它)会被判为
-    // 「已实现」,然后把 `Object` 本身当工具定义塞进 customTools —— 那东西没有 execute。
-    // 注册表是数据不是原型链。
+    const isCodemode = row.name === CODEMODE_TOOL;
+    const isSubagent = row.name === SUBAGENT_TOOL;
     const isStateless = Object.hasOwn(TOOL_REGISTRY, row.name);
     const isSessionScoped = Object.hasOwn(SESSION_TOOL_REGISTRY, row.name);
-    if (!isWebSearch && !isImageGen && !isSkillLoad && !isSkillRun && !isStateless && !isSessionScoped) {
+    if (
+      !isWebSearch &&
+      !isImageGen &&
+      !isSkillLoad &&
+      !isSkillRun &&
+      !isCodemode &&
+      !isSubagent &&
+      !isStateless &&
+      !isSessionScoped
+    ) {
       dropped.push(`${row.name}(未实现)`);
       continue;
     }
@@ -1705,10 +1733,16 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
       dropped.push(`${row.name}(dangerous,缺 ${DANGEROUS_UNLOCK_ENV}=1)`);
       continue;
     }
+    if (isCodemode) {
+      codemodeEnabled = true;
+      names.push(row.name);
+      continue;
+    }
+    if (isSubagent) {
+      subagentRequested = true;
+      continue;
+    }
     if (isSkillLoad) {
-      // 【没有可用 skill 就不注册,而不是注册一个必然失败的工具】理由同 web_search:
-      // 一个每次都失败的工具只会让模型反复重试;「这轮没有这个工具」是模型天然会处理的情形。
-      // 打开一个 skill(agent_enabled)之后指纹变化 → 会话下一轮重建。
       if (skills.skills.length === 0) {
         dropped.push(`${row.name}(没有对 agent 开放的 skill)`);
         continue;
@@ -1723,7 +1757,6 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
         continue;
       }
       if (!runners?.none) {
-        // env 里写了闭集之外的地址:不注册,并把它说出来(值本身不进日志 —— 那可能是一段随便什么东西)
         dropped.push(`${row.name}(${RUNNER_URL_ENVS.none} 不合法:只接受 ${DEFAULT_RUNNER_URLS.none} 或 http://127.0.0.1:<port>)`);
         continue;
       }
@@ -1736,9 +1769,6 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
       continue;
     }
     if (isWebSearch) {
-      // 【没配 provider 就不注册,而不是注册一个必然失败的工具】给模型一个
-      // 每次都失败的工具,只会让它反复重试、把轨迹刷满;而「这轮没有这个工具」
-      // 是一个模型天然就会处理的情形。配好之后指纹变化 → 会话下一轮重建。
       if (!webCfg) {
         dropped.push(`${row.name}(未配置 websearch provider)`);
         continue;
@@ -1748,7 +1778,6 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
       continue;
     }
     if (isImageGen) {
-      // 同上;但实现要等建会话时绑定会话 id(图片归本会话名下),这里只记名字与配置
       if (!imgCfg) {
         dropped.push(`${row.name}(未配置 imagegen provider)`);
         continue;
@@ -1759,19 +1788,25 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
     }
     names.push(row.name);
     if (isSessionScoped) {
-      // 实现要等建会话时绑定会话 id 才能构造(buildSessionTools),这里只记名字
       sessionScoped.push(row.name);
     } else {
       definitions.push(TOOL_REGISTRY[row.name]);
     }
   }
 
-  // 指纹 = 名字集合 + 两份外呼配置的指纹 + 可用 skill 集合 + sandbox 配置(理由见 EnabledTools.fingerprint 的注释)
+  // R-PI-UPGRADE:subagent 仅当会话中至少启用了一个只读工具时才注册(与 skill_load 同一原则:不注册必然失败的工具)
+  if (subagentRequested) {
+    if (names.some((n) => SUBAGENT_READ_ONLY_NAMES.has(n))) {
+      subagentEnabled = true;
+      names.push(SUBAGENT_TOOL);
+    } else {
+      dropped.push(`${SUBAGENT_TOOL}(没有可用于 researcher 的只读工具)`);
+    }
+  }
+
   const fingerprint =
     `${names.join(",")}|ws:${webCfg?.fingerprint ?? "-"}|ig:${imgCfg?.fingerprint ?? "-"}` +
-    `|sk:${skills.fingerprint}|sb:${sandbox?.fingerprint ?? "-"}`;
-  // 热路径每轮都会调一次,所以只在配置变化时记一行(含本次被丢弃的名字与没进集合的 skill 及原因)。
-  // **日志里只出名字**:指纹含外呼配置的 sha256,刷进日志既没用又难读。
+    `|sk:${skills.fingerprint}|sb:${sandbox?.fingerprint ?? "-"}|cm:${codemodeEnabled ? 1 : 0}|sa:${subagentEnabled ? 1 : 0}`;
   if (lastLoggedFingerprint !== fingerprint) {
     lastLoggedFingerprint = fingerprint;
     console.log(
@@ -1780,5 +1815,14 @@ export async function loadEnabledTools(): Promise<EnabledTools> {
         (dropped.length ? ` dropped: ${dropped.join(", ")}` : ""),
     );
   }
-  return { names, definitions, sessionScoped, imageGen: imgCfg, skills, fingerprint };
+  return {
+    names,
+    definitions,
+    sessionScoped,
+    imageGen: imgCfg,
+    skills,
+    codemodeEnabled,
+    subagentEnabled,
+    fingerprint,
+  };
 }

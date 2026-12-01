@@ -73,7 +73,9 @@ async function restoreToolSeeds() {
   await db.rawExec(
     `INSERT INTO tool_config (name, enabled, dangerous, note) VALUES
        ('skill_load', FALSE, FALSE, 'R-SKILLS-2 纯函数组'),
-       ('skill_run',  FALSE, TRUE,  'R-SKILLS-2 沙箱执行组')
+       ('skill_run',  FALSE, TRUE,  'R-SKILLS-2 沙箱执行组'),
+       ('codemode',   TRUE,  FALSE, 'R-PI-UPGRADE 沙箱执行组'),
+       ('subagent',   TRUE,  FALSE, 'R-PI-UPGRADE 沙箱执行组')
      ON CONFLICT (name) DO NOTHING`,
   );
 }

@@ -11,7 +11,7 @@
     "gen-client": "encore gen client --output ../web/lib/api-client.ts --env local --excluded-services mcp"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "0.84.3",
+    "@earendil-works/pi-coding-agent": "1.7.0",
     "@modelcontextprotocol/node": "2.0.0",
     "@modelcontextprotocol/server": "2.0.0",
     "encore.dev": "1.57.13",

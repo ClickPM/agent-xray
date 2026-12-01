@@ -264,4 +264,38 @@ describe("payload → turn 白名单投影(验收 #5)", () => {
     const turn = turnFromPayload(JSON.parse(JSON.stringify(payload)));
     expect(turn).toEqual({ modelRoundTrips: 1, turnMs: 7, toolCalls: payload!.toolCalls });
   });
+
+  it("R-PI-UPGRADE:codemode 嵌套调用经脱敏落盘与回放,且永不透出 cost 字段", () => {
+    const r = createTurnRecorder(clock().now);
+    r.feed(toolStart("cm1", "codemode", { code: "return await tools.notes_search({ query: 'pi' });" }));
+    const [end] = r.feed(
+      toolEnd("cm1", "codemode", {
+        content: [{ type: "text", text: "Script completed\nOutput:\nok" }],
+        details: {
+          calls: [
+            {
+              id: "cm1/1",
+              name: "notes_search",
+              args: '{"query":"pi","apiKey":"sk-secret-nested-1234567890"}',
+              status: "ok",
+              durationMs: 18.7,
+              cost: 0.0042,
+            },
+          ],
+        },
+      }),
+    ) as Extract<TurnFrame, { event: "tool_end" }>[];
+    expect(end.data.codemodeCalls).toHaveLength(1);
+    expect(end.data.codemodeCalls![0]).toMatchObject({
+      name: "notes_search",
+      status: "ok",
+      durationMs: 19,
+    });
+    expect(JSON.stringify(end)).not.toContain("sk-secret-nested-1234567890");
+    expect(JSON.stringify(end)).not.toContain("cost");
+
+    const { payload } = r.finish();
+    const replayed = turnFromPayload(payload)!;
+    expect(replayed.toolCalls[0].codemodeCalls).toEqual(end.data.codemodeCalls);
+  });
 });

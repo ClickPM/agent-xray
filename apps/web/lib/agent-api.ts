@@ -112,8 +112,20 @@ export interface AskHandlers {
   onDelta?: (text: string) => void;
   /** 工具开始执行(R-TOOLCARDS):`at` = 此刻正文已累积的长度,卡片插在这个偏移处;摘要已脱敏、已截断 */
   onToolStart?: (call: { toolCallId: string; name: string; at: number; inputPreview: string }) => void;
-  /** 工具执行结束(R-TOOLCARDS) */
-  onToolEnd?: (end: { toolCallId: string; resultPreview: string; isError: boolean; durationMs: number }) => void;
+  /** 工具执行结束(R-TOOLCARDS + R-PI-UPGRADE codemode 嵌套调用摘要) */
+  onToolEnd?: (end: {
+    toolCallId: string;
+    resultPreview: string;
+    isError: boolean;
+    durationMs: number;
+    codemodeCalls?: Array<{
+      name: string;
+      args: string;
+      status: "running" | "ok" | "error" | "cancelled";
+      durationMs?: number;
+      error?: string;
+    }>;
+  }) => void;
   /** 服务端以固定文案收尾的异常(内容已脱敏,可直接展示);summary 在旧服务端上缺省 */
   onError?: (message: string, summary?: TurnSummary) => void;
   /** 本轮正常收尾;summary 在旧服务端上缺省 */

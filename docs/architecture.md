@@ -12,12 +12,15 @@ Caddy :443(自动 TLS,单机反代)
    ├── /skills/*.zip  → 按扩展名分流到 api 的 /assets/skills/…(skill 目录打包下载,R-SKILLS)
    └── /api/*       → apps/api  Encore.ts :4000
                         │
-                        ├── agent 服务:createAgentSession(pi SDK in-process)
-                        │     ├── noTools:'all' + 四组业务工具:纯函数组 notes_* · source_*(agent_ro 只读角色)
+                        ├── agent 服务:createAgentSession(pi SDK 1.7.0 in-process)
+                        │     ├── noTools:'all' + excludeTools:['mcp__*'](显式禁用内置 MCP)+ 四组业务工具:
+                        │     │   纯函数组 notes_* · source_*(agent_ro 只读角色)
                         │     │   / 外呼组 web_search · generate_image(域白名单 + 双计时器 + 日限额)
                         │     │   / 会话绑定组 session_rename(列级授权;见 security.md 四层沙箱)
                         │     │   / 沙箱执行组 skill_run(经 unix socket 调下方 skill-runner 容器;R-SKILLS-2)
-                        │     ├── 观测者扩展:订阅 34 种内核事件 → 内存事件队列
+                        │     │     · codemode(pi 1.7.0 QuickJS-WASM 沙箱,models:false,仅编排已启用只读工具;R-PI-UPGRADE)
+                        │     │     · subagent(仅 researcher 角色,只读工具集,无写/外呼/执行/递归;R-PI-UPGRADE)
+                        │     ├── 观测者扩展:订阅 41 种内核事件(高频事件采集侧降采样 + 严格白名单脱敏)→ 内存事件队列
                         │     ├── 对话 SSE ← session.subscribe();GET /agent/tools 工具目录;GET /agent/images 按访客供图
                         │     └── 访客 cookie 归属过滤 + 3 天保留期(R-VISITOR)
                         ├── trace 服务:GET /trace/stream(api.raw SSE ← 事件队列,推送前脱敏)
@@ -61,12 +64,14 @@ Caddy :443(自动 TLS,单机反代)
 
 ## 事件模式与观测
 
-pi 扩展系统 34 种事件按四模式分组,观测者扩展全量订阅、采集 `{eventType, mode, timestamp, data(sanitized)}` 推给前端(计数为 R1 对 `@earendil-works/pi-coding-agent@0.84.3` 类型面的实测,修正了旧记载 notify 18/合计 33 的笔误;逐事件清单见 `apps/api/agent/events.ts`):
+pi 扩展系统 **41 种事件**（R-PI-UPGRADE 随 `@earendil-works/pi-coding-agent@1.7.0` 升级，原 0.84.3 为 34 种）按四模式分组，观测者扩展全量订阅、采集 `{eventType, mode, timestamp, data(sanitized)}` 推给前端（逐事件清单见 `apps/api/agent/events.ts`）：
 
-- **notify**(19):agent/turn/message/tool_execution/session/provider-response/model 生命周期通知
-- **veto**(6):tool_call、session_before_*、project_trust 等可否决点
-- **chain**(7):context、before_provider_*、before_agent_start、message_end、tool_result、resources_discover 等链式修改点
+- **notify**(22):agent/turn/message/tool_execution/session/provider-response/model 生命周期通知，以及 pi 1.7.0 新增的 `mcp_servers_change`、`provider_stream_event`、`agent_before_settle`、`ui_prompt_start`、`ui_prompt_end`
+- **veto**(7):tool_call、session_before_*、project_trust 等可否决点，以及 pi 1.7.0 新增的 `cache_warming_decision`
+- **chain**(10):context、`context_with_system`（pi 1.7.0 新增）、before_provider_*、before_agent_start、message_end、tool_result、resources_discover、`turn_end`（pi 1.7.0 起返回 `BoundaryResult`）等链式修改点
 - **takeover**(2):input、user_bash 接管点
+
+R-PI-UPGRADE 采集侧高频采样：对 `provider_stream_event`（250ms 窗口）、`message_update` 的 `*_delta` 增量帧（150ms 窗口）以及 `tool_execution_update` 超出首 6 条离散阶段更新后的突发流（200ms 窗口）在入队前降采样，被省略帧数聚合进下一条通过帧的 `sampledOmitted` 字段，不丢首帧、非增量边界事件与终态信号。
 
 R1 实测注意:bare `createAgentSession()` 不向扩展广播 `session_start`/`resources_discover`,需在创建后调用 `session.bindExtensions({ mode: "print" })`(run 模式层职责);R3 正式实现沿用此调用。
 

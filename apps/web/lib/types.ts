@@ -80,6 +80,14 @@ export interface CrossLink {
  * `at` = 工具开始执行时正文已累积的 JS 字符串长度,卡片插在这个偏移处。
  * `durationMs` 缺省 = 还没等到 tool_end(实时)或没等到就结束了(回放,此时 isError 为 true)。
  */
+export interface CodemodeCallView {
+  name: string;
+  args: string;
+  status: "running" | "ok" | "error" | "cancelled";
+  durationMs?: number;
+  error?: string;
+}
+
 export interface ToolCallView {
   toolCallId: string;
   name: string;
@@ -88,6 +96,7 @@ export interface ToolCallView {
   resultPreview: string;
   isError: boolean;
   durationMs?: number;
+  codemodeCalls?: CodemodeCallView[];
 }
 
 /** 一轮的处理过程(R-TOOLCARDS):折叠行(画板 2l)要的数据只有这些。 */

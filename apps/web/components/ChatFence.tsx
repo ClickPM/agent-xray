@@ -1,19 +1,17 @@
 "use client";
 
-// R-CARDS / R-CARDS-2:会话区的围栏渲染器 —— ` ```xray-card ` / ` ```xray-html ` 围栏的三个出口(骨架 / 组件 / 代码块),
-// 以及「每轮最多两个组件」的硬限。**只在会话区用**(`Markdown` 的 `cards` / `html` 任一为真时),Notes / Skills / Source 仍走
-// `Markdown.tsx` 里那个内联的普通 `pre`。
-//
-// 【为什么是一个模块级组件 + Context,而不是 `Markdown` 里的内联回调】react-markdown 把 `components.pre` 当**元素类型**用;
-// 内联回调每次渲染都是新函数 → React 认成不同类型 → 整棵子树卸载重挂。R-CARDS 的卡片没暴露这个问题(memo 的 `AssistantMessage`
-// 让已完成的消息不再渲染),R-CARDS-2 两处撞上:① 可回传卡点过之后一轮生成期间父层重渲染,卡的「已发送锁定」本地态被重挂清掉;
-// ② 帧在围栏闭合后正文还在流,每个 delta 重挂一次 = 帧重载一次(任务卡派生取舍 9:「一次围栏只建一次帧」)。
-// 所以渲染器是**恒等的组件类型**,每次渲染会变的东西(源文本 / 预算 / 开关 / 流式态 / 预填通路)经 `ChatFenceContext` 送进来。
-import { createContext, useContext, type ReactNode } from "react";
+// R-CARDS / R-CARDS-2 / R-PI-UPGRADE:会话区的围栏渲染器 ——
+//   - ` ```xray-card ` / ` ```xray-html ` 围栏的三个出口(骨架 / 组件 / 代码块)与「每轮最多两个组件」硬限;
+//   - R-PI-UPGRADE(对齐 pi-web v0.20.0):` ```plantuml ` / ` ```puml ` 默认源码 + 点击按需渲染;
+//   - 普通代码块增加主站风格的轻量化「复制」按钮(只影响会话区,Notes / Skills / Source 仍走 CodeBlock.tsx)。
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { fenceUnterminated, parseCard } from "@/lib/xray-card";
 import { HTML_LANG, declaredHeight, fenceInfo, htmlWithinLimit } from "@/lib/xray-html";
 import { COMPONENT_ATTR } from "@/lib/remark-component-budget";
-import { CodeBlock, codeText, fenceLang, type PreChild } from "@/components/CodeBlock";
+import { isPlantUmlLang } from "@/lib/plantuml";
+import { mono } from "@/lib/styles";
+import { codeText, fenceLang, type PreChild } from "@/components/CodeBlock";
+import { PlantUmlBlock } from "@/components/PlantUmlBlock";
 import { XrayCard, XrayCardSkeleton } from "@/components/XrayCard";
 import { XrayHtml, XrayHtmlSkeleton } from "@/components/XrayHtml";
 
@@ -35,27 +33,85 @@ export function ChatFenceProvider({ value, children }: { value: ChatFenceValue; 
   return <ChatFenceContext.Provider value={value}>{children}</ChatFenceContext.Provider>;
 }
 
-/**
- * 会话区的 `pre`。三个出口(画板 2t / 2v 裁定):
- *   围栏未闭合 → 流式期间骨架、流结束了仍没闭合 → 代码块(闭合之前即使 JSON 已完整也不画卡,codex 第 1 轮 P2);
- *   闭合且合法 → 卡 / 帧;其余(闭合了仍不合法 / 超限 / 未知 kind / 第三个起 / 拿不到行号)→ 普通代码块,
- *   语言标签就是围栏名、正文是那段原始文本,**没有错误提示**。
- * 「前两个」的标记由 `lib/remark-component-budget.ts` 在 mdast 上打好、落在 `<code>` 元素的 `data-xray-component` 上(没有标记 = 第三个起);
- * 开围栏的行号来自 hast 的 position(mdast-util-to-hast 把 code 节点的 position 原样拷到 pre 上);帧的高度从开围栏行的 info string 读(`height=`),
- * 骨架按同一高度立住。
- */
+const shellStyle: CSSProperties = {
+  border: "1px solid var(--border)",
+  borderRadius: 7,
+  marginTop: 14,
+  overflow: "hidden",
+  boxShadow: "0 1px 0 rgba(0,0,0,0.03)",
+};
+
+const headStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  padding: "6px 12px",
+  background: "var(--bg-panel)",
+  borderBottom: "1px solid var(--border)",
+};
+
+function ChatCodeBlock({ lang, raw, children }: { lang: string; raw: string; children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) return;
+    navigator.clipboard.writeText(raw).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1400);
+      },
+      () => {},
+    );
+  };
+  return (
+    <div style={shellStyle}>
+      <div style={headStyle}>
+        <span style={{ ...mono(11, 650), color: "var(--text-muted)", flex: 1 }}>{lang}</span>
+        {raw.trim().length > 0 && (
+          <button
+            type="button"
+            onClick={copy}
+            style={{
+              height: 20,
+              padding: "0 7px",
+              borderRadius: 4,
+              border: "1px solid var(--border)",
+              background: "var(--bg)",
+              color: copied ? "var(--ok-text)" : "var(--text-muted)",
+              fontSize: 10,
+              cursor: "pointer",
+              fontFamily: "inherit",
+            }}
+          >
+            {copied ? "已复制" : "复制"}
+          </button>
+        )}
+      </div>
+      <pre style={{ margin: 0, padding: "12px 14px", font: "400 12px/1.7 var(--font-mono)", overflow: "auto" }}>
+        {children}
+      </pre>
+    </div>
+  );
+}
+
 export function ChatFencePre({ children, node }: { children?: ReactNode; node?: unknown }) {
   const ctx = useContext(ChatFenceContext);
   const child = children as PreChild;
   const lang = fenceLang(child);
+  const raw = codeText(child?.props?.children);
   const isCard = !!ctx?.cards && lang === CARD_LANG;
   const isHtml = !!ctx?.html && lang === HTML_LANG;
+
   if (ctx && (isCard || isHtml) && child?.props?.[COMPONENT_ATTR] !== undefined) {
     const line = (node as { position?: { start?: { line?: number } } } | undefined)?.position?.start?.line;
     if (typeof line === "number") {
-      const raw = codeText(child?.props?.children);
       if (fenceUnterminated(ctx.source, line)) {
-        if (ctx.streaming) return isCard ? <XrayCardSkeleton /> : <XrayHtmlSkeleton declared={declaredHeight(fenceInfo(ctx.source, line))} />;
+        if (ctx.streaming) {
+          return isCard ? (
+            <XrayCardSkeleton />
+          ) : (
+            <XrayHtmlSkeleton declared={declaredHeight(fenceInfo(ctx.source, line))} />
+          );
+        }
       } else if (isCard) {
         const spec = parseCard(raw);
         if (spec) return <XrayCard spec={spec} onAsk={ctx.onAsk} />;
@@ -64,5 +120,15 @@ export function ChatFencePre({ children, node }: { children?: ReactNode; node?: 
       }
     }
   }
-  return <CodeBlock lang={lang}>{child?.props?.children}</CodeBlock>;
+
+  // R-PI-UPGRADE:PlantUML 代码块默认显示源码 + 点击在 plantuml.com 渲染(对齐 pi-web v0.20.0 #1741)
+  if (isPlantUmlLang(lang)) {
+    return <PlantUmlBlock code={raw.replace(/\n$/, "")} lang={lang} streaming={!!ctx?.streaming} />;
+  }
+
+  return (
+    <ChatCodeBlock lang={lang} raw={raw.replace(/\n$/, "")}>
+      {child?.props?.children}
+    </ChatCodeBlock>
+  );
 }

@@ -57,9 +57,10 @@ export function MobileChat({
       }}
     >
       {items.map((item, i) => {
+        const offscreen = i < items.length - 1 && (item.kind === "user" || item.done);
         if (item.kind === "user") {
           return (
-            <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+            <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ display: "flex", justifyContent: "flex-end" }}>
               <div
                 style={{
                   maxWidth: "85%",
@@ -77,8 +78,16 @@ export function MobileChat({
         }
         // 内核层原样复用:有工具调用的一轮走 AssistantTurn(折叠行 + 工具卡),
         // 没有的走 AssistantMessage —— 与桌面同一条渲染路径。
-        if (item.turn) return <AssistantTurn key={i} text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />;
-        return <AssistantMessage key={i} text={item.text} streaming={!item.done} onAsk={onAsk} />;
+        const body = item.turn ? (
+          <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
+        ) : (
+          <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
+        );
+        return (
+          <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ minWidth: 0 }}>
+            {body}
+          </div>
+        );
       })}
     </div>
   );

@@ -16,7 +16,7 @@
 // 会原样漏出来,更糟的是里面的 `_` 被当强调吃掉,公式缺字符还看不出来。
 // KaTeX 的 `trust` 保持默认 false —— `\href`/`\url`/`\includegraphics`/`\html*`
 // 全部禁用,正文里的 LaTeX 因此拿不到 javascript: 之类的出口,与上面那条同一个口径。
-import type { CSSProperties, ReactNode } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -29,6 +29,7 @@ import { MermaidBlock } from "@/components/notes/MermaidBlock";
 import { HtmlPreview } from "@/components/notes/HtmlPreview";
 import { PptxPreview } from "@/components/notes/PptxPreview";
 import { parseNotesDocumentUrl, type NotesDocRef } from "@/lib/notes-media";
+import { normalizeChatMarkdown, hasBoxDrawingChars, splitStreamingBlocks } from "@/lib/markdown-enhance";
 // KaTeX 自带样式表:字体文件由构建产物同源提供(不连 CDN,与 app/layout.tsx
 // 自托管 JetBrains Mono 同一个理由 —— 境内首访不能挂在外域字体请求上)。
 import "katex/dist/katex.min.css";
@@ -283,6 +284,31 @@ export function extractToc(md: string): { id: string; text: string }[] {
 }
 
 /**
+ * 流式分块渲染时的单块 memo 壳:已完成的历史块内容不变时跳过 ReactMarkdown 重解析,
+ * 仅对末尾正在增长的块重新走 remark/rehype 管线。
+ */
+const MemoMarkdownBlock = memo(
+  function MemoMarkdownBlock({
+    block,
+    remarkPlugins,
+    rehypePlugins,
+    components,
+  }: {
+    block: string;
+    remarkPlugins: Parameters<typeof ReactMarkdown>[0]["remarkPlugins"];
+    rehypePlugins: Parameters<typeof ReactMarkdown>[0]["rehypePlugins"];
+    components: Parameters<typeof ReactMarkdown>[0]["components"];
+  }) {
+    return (
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+        {block}
+      </ReactMarkdown>
+    );
+  },
+  (prev, next) => prev.block === next.block,
+);
+
+/**
  * @param headingIds 是否给 H2 挂锚点 id(默认挂,给「本章目录」跳转用)。
  *   聊天区必须传 false:一个会话里会同时渲染多条助手回复,各自从头计数的 slug
  *   会在同一个文档里撞成重复 id(HTML 非法,锚点跳转与读屏都指到第一条)。
@@ -300,48 +326,21 @@ export function Markdown({
 }: {
   children: string;
   headingIds?: boolean;
-  /**
-   * R-SOURCE:改写 **link 节点**目标地址的钩子(纯增量,不传时管线一字不变;image / definition 不碰)。
-   * Source tab 用它把仓库内相对链接指到 `/source/...`;在 mdast 上做而不是改正文字符串,
-   * code span / 围栏代码里长得像链接的文本才不会被误伤(codex 第 3 轮 P2)。回 null = 不动。
-   */
   linkHref?: (url: string) => string | null;
-  /**
-   * R-CARDS:把 ` ```xray-card ` 围栏画成信息卡片(画板 2s / 2t)。**默认关**:只有会话区传 true
-   * (`Workbench` / `MobileChat` 经 `AssistantMessage`);Notes / Skills / Source 的渲染器不传,同一段围栏在那里
-   * 就是普通代码块 —— Notes 的正文契约是「标准 markdown」(docs/mcp.md),不扩(任务卡派生取舍 5)。
-   * 不传时 `pre` 的路径与改动前一字不差(任务卡验收 #14)。
-   */
   cards?: boolean;
-  /**
-   * R-CARDS-2:把 ` ```xray-html ` 围栏渲染成沙箱帧(画板 2v / 5b;`docs/security.md` §0 第 13 条)。**默认关**,与 `cards` 同一口径:
-   * 只有会话区的**最终回答段**传 true;Notes / Skills / Source 的渲染器不传,同一段围栏在那里就是普通代码块。
-   * `cards` / `html` 任一为真时,「每轮最多两个组件」的预算(`COMPONENT_BUDGET`)对两种围栏一起数。
-   */
   html?: boolean;
-  /**
-   * R-NOTES-RICH:把 ` ```mermaid ` 围栏渲染为可横纵滚动/缩放的 SVG 图表。**默认关**:仅 Notes 章节页开启,
-   * Skills / Source / Runtime 不受影响。
-   */
   mermaid?: boolean;
-  /**
-   * R-NOTES-RICH:把正文里的 `![标题](/notes/<series>/<file>.html|.pptx)` 渲染为内联在线预览框,
-   * 并把 `[标题](/notes/<series>/<file>.html|.pptx)` 普通链接指向独立预览页。**默认关**:仅 Notes 章节页开启。
-   */
   previewAssets?: boolean;
-  /**
-   * 这段正文还在流式到达。围栏已开、未闭合的那段时间画骨架(画板 2t 段①);闭合后仍不合法就落回代码块。
-   * 只在 `cards` / `html` 为真时有意义。
-   */
   streaming?: boolean;
-  /** 卡底动作按钮的唯一动作:把 `action.ask` 放进输入框(R-CROSSLINK 预填原语,永不自动发送)。不传时按钮整个不渲染。
-      可回传卡的发送通路与 busy 态**不经这里**:`XrayCard` 从 `ComposerContext` 读(R-CARDS-2) */
   onAsk?: (text: string) => void;
 }) {
-  // R-CARDS / R-CARDS-2:会话区(两种开关任一为真)把围栏交给恒等的 ChatFencePre,渲染时会变的东西经 Context 送进去;
-  // 「前两个」的标记由 remarkComponentBudget 在 mdast 上打(排在 remarkDollarGuard 之后:它重解析时会换一棵树,标记要打在最终那棵上)。
-  // 两种开关都关时走普通 pre(或 Notes 开启 mermaid 时的 notesPre)、不挂这个插件,与改动前一字不差。
+  // R-CARDS / R-CARDS-2 / R-PI-UPGRADE:会话区(cards || html)开启 pi-web v0.20.0 聊天渲染增强:
+  //   - ANSI 控制序列清洗 + 裸 <session-reference> 保护 + 行内代码后数学公式规范化
+  //   - 流式分块渲染(已完成块保持稳定解析,仅重解析正在增长的末尾块)
+  //   - 树形绘制字符等宽对齐
+  // Notes / Skills / Source 不开启 chat 开关,输出与改动前一字不差。
   const chat = cards || html;
+  const source = chat ? normalizeChatMarkdown(children) : children;
   const remarkPlugins = [
     remarkGfm,
     remarkMath,
@@ -349,141 +348,150 @@ export function Markdown({
     ...(linkHref ? [remarkLinkHref(linkHref)] : []),
     ...(chat ? [remarkComponentBudget(COMPONENT_BUDGET)] : []),
   ];
-  const md = (
-    <ReactMarkdown
-      remarkPlugins={remarkPlugins}
-      // 公式写错时 rehype-katex 自己兜住 ParseError(不会把整页渲染带崩),
-      // 退化成「原文标红」;这里只把那个红换成现成的 --err-text(规则 7:不新增视觉语言)。
-      // 不挂 id 时连 rehypeHeadingIds 都不装,聊天区因此一个 id 都不会产出(见上方 headingIds 的说明)
-      rehypePlugins={
-        headingIds
-          ? [[rehypeKatex, { errorColor: "var(--err-text)" }], rehypeHeadingIds]
-          : [[rehypeKatex, { errorColor: "var(--err-text)" }]]
+  const rehypePlugins = headingIds
+    ? ([[rehypeKatex, { errorColor: "var(--err-text)" }], rehypeHeadingIds] as Parameters<typeof ReactMarkdown>[0]["rehypePlugins"])
+    : ([[rehypeKatex, { errorColor: "var(--err-text)" }]] as Parameters<typeof ReactMarkdown>[0]["rehypePlugins"]);
+
+  const components: Parameters<typeof ReactMarkdown>[0]["components"] = {
+    h1: ({ children }) => (
+      <h2 style={{ fontSize: 18, fontWeight: 650, marginTop: 30, marginBottom: 0 }}>{children}</h2>
+    ),
+    h2: ({ children, id }) => (
+      <h2
+        id={id}
+        style={{ fontSize: 16, fontWeight: 650, marginTop: 30, marginBottom: 0, scrollMarginTop: 16 }}
+      >
+        {children}
+      </h2>
+    ),
+    h3: ({ children }) => (
+      <h3 style={{ fontSize: 14, fontWeight: 650, marginTop: 22, marginBottom: 0 }}>{children}</h3>
+    ),
+    h4: ({ children }) => (
+      <h4 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h4>
+    ),
+    h5: ({ children }) => (
+      <h5 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h5>
+    ),
+    h6: ({ children }) => (
+      <h6 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h6>
+    ),
+    p: ({ node, children }) => {
+      if (previewAssets) {
+        const embedded = singleNotesDocImage(node);
+        if (embedded) return renderDocEmbed(embedded.doc, embedded.alt);
       }
-      components={{
-        h1: ({ children }) => (
-          <h2 style={{ fontSize: 18, fontWeight: 650, marginTop: 30, marginBottom: 0 }}>{children}</h2>
-        ),
-        // id 由 rehypeHeadingIds 在 hast 上挂好后原样透传;这里不再计数(理由见那个插件)
-        h2: ({ children, id }) => (
-          <h2
-            id={id}
-            style={{ fontSize: 16, fontWeight: 650, marginTop: 30, marginBottom: 0, scrollMarginTop: 16 }}
-          >
-            {children}
-          </h2>
-        ),
-        h3: ({ children }) => (
-          <h3 style={{ fontSize: 14, fontWeight: 650, marginTop: 22, marginBottom: 0 }}>{children}</h3>
-        ),
-        h4: ({ children }) => (
-          <h4 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h4>
-        ),
-        h5: ({ children }) => (
-          <h5 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h5>
-        ),
-        h6: ({ children }) => (
-          <h6 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h6>
-        ),
-        p: ({ node, children }) => {
-          if (previewAssets) {
-            const embedded = singleNotesDocImage(node);
-            if (embedded) return renderDocEmbed(embedded.doc, embedded.alt);
-          }
-          return <p style={para}>{children}</p>;
-        },
-        a: ({ href, children }) => {
-          const target =
-            previewAssets && typeof href === "string"
-              ? parseNotesDocumentUrl(href)?.previewUrl ?? href
-              : href;
+      const isTree = chat && node !== undefined && hasBoxDrawingChars(hastText(node as unknown as HastNode));
+      return (
+        <p className={isTree ? "md-tree" : undefined} style={para}>
+          {children}
+        </p>
+      );
+    },
+    a: ({ href, children }) => {
+      const target =
+        previewAssets && typeof href === "string"
+          ? parseNotesDocumentUrl(href)?.previewUrl ?? href
+          : href;
+      return (
+        <a href={target} style={{ color: "var(--accent)" }}>
+          {children}
+        </a>
+      );
+    },
+    strong: ({ children }) => <strong style={{ fontWeight: 650 }}>{children}</strong>,
+    ul: ({ children }) => <ul style={{ ...para, paddingLeft: 22 }}>{children}</ul>,
+    ol: ({ children }) => <ol style={{ ...para, paddingLeft: 22 }}>{children}</ol>,
+    li: ({ children }) => <li style={{ marginTop: 4 }}>{children}</li>,
+    hr: () => <hr style={{ border: 0, borderTop: "1px solid var(--border)", margin: "26px 0 0" }} />,
+    blockquote: ({ children }) => (
+      <blockquote
+        style={{
+          borderLeft: "3px solid #b6bac2", borderRadius: "0 6px 6px 0", background: "var(--bg-subtle)",
+          padding: "10px 14px", margin: "22px 0 0", fontSize: 14, lineHeight: 1.7, color: "var(--text-muted)",
+        }}
+      >
+        {children}
+      </blockquote>
+    ),
+    img: ({ src, alt }) => {
+      const rawSrc = typeof src === "string" ? src : "";
+      if (previewAssets) {
+        const doc = parseNotesDocumentUrl(rawSrc);
+        if (doc) {
           return (
-            <a href={target} style={{ color: "var(--accent)" }}>
-              {children}
+            <a href={doc.previewUrl} style={{ color: "var(--accent)" }}>
+              [{doc.kind.toUpperCase()} 预览] {alt?.trim() || doc.file} ↗
             </a>
           );
-        },
-        strong: ({ children }) => <strong style={{ fontWeight: 650 }}>{children}</strong>,
-        ul: ({ children }) => <ul style={{ ...para, paddingLeft: 22 }}>{children}</ul>,
-        ol: ({ children }) => <ol style={{ ...para, paddingLeft: 22 }}>{children}</ol>,
-        li: ({ children }) => <li style={{ marginTop: 4 }}>{children}</li>,
-        hr: () => <hr style={{ border: 0, borderTop: "1px solid var(--border)", margin: "26px 0 0" }} />,
-        blockquote: ({ children }) => (
-          <blockquote
-            style={{
-              borderLeft: "3px solid #b6bac2", borderRadius: "0 6px 6px 0", background: "var(--bg-subtle)",
-              padding: "10px 14px", margin: "22px 0 0", fontSize: 14, lineHeight: 1.7, color: "var(--text-muted)",
-            }}
-          >
-            {children}
-          </blockquote>
-        ),
-        img: ({ src, alt }) => {
-          const rawSrc = typeof src === "string" ? src : "";
-          if (previewAssets) {
-            // 若嵌入写在混合段落里(未走上方 singleNotesDocImage 整段直出),退化成在线预览链接,避免 <div> 落进 <p>
-            const doc = parseNotesDocumentUrl(rawSrc);
-            if (doc) {
-              return (
-                <a href={doc.previewUrl} style={{ color: "var(--accent)" }}>
-                  [{doc.kind.toUpperCase()} 预览] {alt?.trim() || doc.file} ↗
-                </a>
-              );
-            }
-          }
-          return (
-            // eslint-disable-next-line @next/next/no-img-element -- 正文图是同源静态资源,
-            // 尺寸未知且不参与布局位移优化;上 next/image 会为每张图引入运行时开销
-            <img
-              src={rawSrc}
-              alt={alt ?? ""}
-              style={{
-                display: "block", maxWidth: "100%", height: "auto", marginTop: 14,
-                border: "1px solid var(--border)", borderRadius: 7,
-              }}
-            />
-          );
-        },
-        code: ({ className, children }) => {
-          // 围栏代码由下面的 pre 负责画卡片,这里只处理行内代码
-          if (className?.startsWith("language-")) return <code className={className}>{children}</code>;
-          return <span style={inlineCode}>{children}</span>;
-        },
-        // 围栏代码块:会话区走 ChatFence.tsx,Notes 开启 mermaid 时走 notesPre,其余走普通代码块
-        pre: chat ? ChatFencePre : mermaid ? notesPre : plainPre,
-        // 画板 2c 没有表格样例;按代码块卡片的同一套 token 构造,不新增视觉语言。
-        // 宽表在自己的容器里横向滚动,不让整页出现横向滚动条。
-        table: ({ children }) => (
-          <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 7, overflowX: "auto" }}>
-            <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13, lineHeight: 1.6 }}>
-              {children}
-            </table>
-          </div>
-        ),
-        thead: ({ children }) => <thead style={{ background: "var(--bg-panel)" }}>{children}</thead>,
-        th: ({ children }) => (
-          <th
-            style={{
-              textAlign: "left", fontWeight: 600, padding: "8px 12px",
-              borderBottom: "1px solid var(--border)", whiteSpace: "nowrap",
-            }}
-          >
-            {children}
-          </th>
-        ),
-        td: ({ children }) => (
-          <td style={{ padding: "8px 12px", borderTop: "1px solid var(--bg-hover)", verticalAlign: "top" }}>
-            {children}
-          </td>
-        ),
-      }}
-    >
-      {children}
-    </ReactMarkdown>
-  );
+        }
+      }
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={rawSrc}
+          alt={alt ?? ""}
+          style={{
+            display: "block", maxWidth: "100%", height: "auto", marginTop: 14,
+            border: "1px solid var(--border)", borderRadius: 7,
+          }}
+        />
+      );
+    },
+    code: ({ className, children }) => {
+      if (className?.startsWith("language-")) return <code className={className}>{children}</code>;
+      return <span style={inlineCode}>{children}</span>;
+    },
+    pre: chat ? ChatFencePre : mermaid ? notesPre : plainPre,
+    table: ({ children }) => (
+      <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 7, overflowX: "auto" }}>
+        <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13, lineHeight: 1.6 }}>
+          {children}
+        </table>
+      </div>
+    ),
+    thead: ({ children }) => <thead style={{ background: "var(--bg-panel)" }}>{children}</thead>,
+    th: ({ children }) => (
+      <th
+        style={{
+          textAlign: "left", fontWeight: 600, padding: "8px 12px",
+          borderBottom: "1px solid var(--border)", whiteSpace: "nowrap",
+        }}
+      >
+        {children}
+      </th>
+    ),
+    td: ({ children }) => (
+      <td style={{ padding: "8px 12px", borderTop: "1px solid var(--bg-hover)", verticalAlign: "top" }}>
+        {children}
+      </td>
+    ),
+  };
+
+  const canSplit = chat && streaming && !source.includes("xray-");
+  const blocks = canSplit ? splitStreamingBlocks(source) : [source];
+  const md =
+    blocks.length === 1 ? (
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+        {blocks[0]}
+      </ReactMarkdown>
+    ) : (
+      <>
+        {blocks.map((block, idx) => (
+          <MemoMarkdownBlock
+            key={idx}
+            block={block}
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
+            components={components}
+          />
+        ))}
+      </>
+    );
+
   if (!chat) return md;
   return (
-    <ChatFenceProvider value={{ source: children, cards, html, streaming, onAsk }}>
+    <ChatFenceProvider value={{ source, cards, html, streaming, onAsk }}>
       {md}
     </ChatFenceProvider>
   );

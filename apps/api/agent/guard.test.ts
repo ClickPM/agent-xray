@@ -129,6 +129,34 @@ describe("守卫五条规则(验收 ⑥)", () => {
     decideToolCall({ toolName: SKILL_LOAD_TOOL, input: { name: "text-tools" } }, CTX, counters);
     expect(counters.sessionRuns).toBe(MAX_RUNS_PER_SESSION);
   });
+
+  it("5. R-PI-UPGRADE:显式拦截 mcp__*、校验 codemode 空/超长与次数、subagent 仅允许 researcher", () => {
+    const extCtx: GuardContext = {
+      toolNames: ["notes_search", "codemode", "subagent", "mcp__fake__tool"],
+      skills: SKILLS,
+    };
+    // 即使 mcp__* 被错误塞进白名单也必须拦截
+    const mcp = decideToolCall({ toolName: "mcp__fake__tool", input: {} }, extCtx, fresh());
+    expect(mcp?.block).toBe(true);
+    expect(mcp?.reason).toContain("MCP");
+
+    // codemode:空代码或超长拦截,合法代码放行并受每轮上限约束
+    expect(decideToolCall({ toolName: "codemode", input: { code: "   " } }, extCtx, fresh())?.block).toBe(true);
+    expect(decideToolCall({ toolName: "codemode", input: { code: "x".repeat(40_000) } }, extCtx, fresh())?.block).toBe(true);
+    const cmCounters = fresh();
+    for (let i = 0; i < 4; i++) {
+      expect(decideToolCall({ toolName: "codemode", input: { code: "return 1;" } }, extCtx, cmCounters)).toBeUndefined();
+    }
+    expect(decideToolCall({ toolName: "codemode", input: { code: "return 1;" } }, extCtx, cmCounters)?.block).toBe(true);
+
+    // subagent:仅允许 researcher,其它角色拦截,合法调用受每轮上限约束
+    expect(decideToolCall({ toolName: "subagent", input: { role: "general-purpose", task: "x" } }, extCtx, fresh())?.block).toBe(true);
+    expect(decideToolCall({ toolName: "subagent", input: { role: "explore", task: "x" } }, extCtx, fresh())?.block).toBe(true);
+    const saCounters = fresh();
+    expect(decideToolCall({ toolName: "subagent", input: { role: "researcher", task: "查架构" } }, extCtx, saCounters)).toBeUndefined();
+    expect(decideToolCall({ toolName: "subagent", input: { role: "researcher", task: "查源码" } }, extCtx, saCounters)).toBeUndefined();
+    expect(decideToolCall({ toolName: "subagent", input: { role: "researcher", task: "第三次" } }, extCtx, saCounters)?.block).toBe(true);
+  });
 });
 
 /** 只收集 handler 的假 ExtensionAPI */

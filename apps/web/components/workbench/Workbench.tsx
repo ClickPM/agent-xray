@@ -18,7 +18,9 @@ import { openTraceStream } from "@/lib/trace-api";
 import { toChainView, toLifecycleNodes, toTimelineTurns } from "@/lib/trace-view";
 import { foldLabel, hasFailure, splitTurn, toolDuration, type TurnSegment } from "@/lib/turn-view";
 import { readAskParam, sanitizePrefill } from "@/lib/ask-why";
-import type { ChatItem, CrossLink, ToolCallView, TraceEvent, TurnView } from "@/lib/types";
+import type { ChatItem, CodemodeCallView, CrossLink, ToolCallView, TraceEvent, TurnView } from "@/lib/types";
+import { draftKeyFor, loadDraft, saveDraft, clearDraft } from "@/lib/draft-store";
+import { parseSlashAction, resolveSlashCompletion, type SlashCompletionState } from "@/lib/slash-commands";
 import { GhostButton } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
 import { ComposerContext } from "@/components/ComposerContext";
@@ -30,6 +32,7 @@ import { TimelineView } from "./TimelineView";
 import { ChainView } from "./ChainView";
 import { LifecycleMap } from "./LifecycleMap";
 import { ToolsPanel } from "./ToolsPanel";
+import { CodemodeCallsView } from "./CodemodeCallsView";
 
 // 右栏四个 tab(画板 1f/1g 起是四个,R-TOOLS)。前三个是同一条轨迹流的三种投影;
 // Tools 是静态目录,与会话无关。
@@ -68,9 +71,13 @@ function askErrorText(err: unknown): string {
  *   - 绝对定位在行的右上角,**不占布局宽度** —— 不 hover 时这一行与画板一字不差;
  *   - 二次确认用浏览器原生 `confirm`,不自造弹层。
  */
+type SidebarDensity = "regular" | "compact";
+
 function SessionSidebar({
   sessions,
   selected,
+  density,
+  onToggleDensity,
   onSelect,
   onNew,
   onRefresh,
@@ -78,38 +85,78 @@ function SessionSidebar({
 }: {
   sessions: SessionSummary[];
   selected: string | null;
+  density: SidebarDensity;
+  onToggleDensity: () => void;
   onSelect: (id: string) => void;
   onNew: () => void;
   onRefresh: () => void;
   onDelete: (id: string) => void;
 }) {
   const [hovered, setHovered] = useState<string | null>(null);
+  const compact = density === "compact";
   return (
     <div style={{ width: 260, flex: "none", background: "var(--bg-panel)", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 10px", borderBottom: "1px solid var(--border)" }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", flex: 1 }}>Sessions</div>
         <GhostButton height={28} onClick={onNew}>+ New</GhostButton>
-        <GhostButton height={28} style={{ width: 28, padding: 0 }} onClick={onRefresh}>
+        <GhostButton
+          height={28}
+          style={{ width: 28, padding: 0 }}
+          onClick={onToggleDensity}
+          title={compact ? "切换常规行高" : "切换紧凑行高"}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            {compact ? (
+              <>
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </>
+            ) : (
+              <>
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="10" x2="14" y2="10" />
+                <line x1="4" y1="15" x2="20" y2="15" />
+                <line x1="4" y1="19" x2="14" y2="19" />
+              </>
+            )}
+          </svg>
+        </GhostButton>
+        <GhostButton height={28} style={{ width: 28, padding: 0 }} onClick={onRefresh} title="刷新会话列表">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M23 4v6h-6" />
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
           </svg>
         </GhostButton>
       </div>
-      <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: 2, overflow: "auto" }}>
+      <div style={{ padding: 8, display: "flex", flexDirection: "column", gap: compact ? 1 : 2, overflow: "auto" }}>
         {sessions.map((s) => (
           <div
             key={s.id}
             onClick={() => onSelect(s.id)}
-            style={{ position: "relative", padding: "7px 10px", borderRadius: 6, background: selected === s.id ? "var(--bg-selected)" : "transparent", cursor: "pointer" }}
+            style={{
+              position: "relative",
+              padding: compact ? "4px 10px" : "7px 10px",
+              minHeight: compact ? 28 : undefined,
+              borderRadius: 6,
+              background: selected === s.id ? "var(--bg-selected)" : "transparent",
+              cursor: "pointer",
+              display: compact ? "flex" : "block",
+              alignItems: compact ? "center" : undefined,
+              gap: compact ? 8 : undefined,
+            }}
             onMouseEnter={(e) => { setHovered(s.id); if (selected !== s.id) e.currentTarget.style.background = "var(--bg-hover)"; }}
             onMouseLeave={(e) => { setHovered(null); if (selected !== s.id) e.currentTarget.style.background = "transparent"; }}
           >
-            <div style={{ fontSize: 13, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.title || "新会话"}</div>
-            <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 2 }}>{relativeTime(s.lastActiveAt)}</div>
+            <div style={{ fontSize: compact ? 12 : 13, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: compact ? 1 : undefined, minWidth: compact ? 0 : undefined }}>
+              {s.title || "新会话"}
+            </div>
+            <div style={{ fontSize: compact ? 10 : 11, color: "var(--text-dim)", marginTop: compact ? 0 : 2, flex: compact ? "none" : undefined, paddingRight: compact && hovered === s.id ? 22 : 0 }}>
+              {relativeTime(s.lastActiveAt)}
+            </div>
             {hovered === s.id && (
               <div
-                style={{ position: "absolute", top: 6, right: 6 }}
+                style={{ position: "absolute", top: compact ? 4 : 6, right: 6 }}
                 onClick={(e) => { e.stopPropagation(); onDelete(s.id); }}
               >
                 <GhostButton height={20} style={{ width: 20, padding: 0, borderRadius: 5 }}>
@@ -159,6 +206,21 @@ function ToolChip({
       }}
     >
       <span style={{ ...mono(12, 600), color: error ? "var(--err-text)" : "var(--ok-text)" }}>{name}</span>
+      {name === "subagent" && (
+        <span
+          style={{
+            ...mono(10, 500),
+            color: "var(--text-muted)",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--border)",
+            borderRadius: 4,
+            padding: "0 5px",
+            flex: "none",
+          }}
+        >
+          researcher · 只读
+        </span>
+      )}
       <span style={{ ...mono(11), color: "var(--text-dim)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{preview}</span>
       <span style={{ fontSize: 11, color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{dur}</span>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -208,6 +270,9 @@ function ToolCard({
         <div style={{ ...body, color: "var(--text)" }}>{call.inputPreview}</div>
         <div style={{ ...label, margin: "10px 0 3px" }}>RESULT</div>
         <div style={{ ...body, color: error ? "var(--err-text)" : "var(--text)" }}>{call.resultPreview}</div>
+        {call.codemodeCalls && call.codemodeCalls.length > 0 && (
+          <CodemodeCallsView calls={call.codemodeCalls} isError={error} />
+        )}
         {/* R-CROSSLINK C2(画板 2q):这条链接在展开体**之内**而不是卡片下面 —— 出了展开体它就成了
             会话区的第四种元素(卡 / 折叠行 / 正文之外),而它讲的正是这一次调用。
             语汇:展开体里通篇是 mono,所以取 mono 11 品牌色、左对齐、与 RESULT 段间距 10,
@@ -425,9 +490,11 @@ function ChatPane({
   return (
     <div ref={scrollRef} style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
       {items.map((item, i) => {
+        // R-PI-UPGRADE(#1817):非最后一条已完成消息启用 content-visibility:auto,降低长会话滚动重排开销
+        const offscreen = i < items.length - 1 && (item.kind === "user" || item.done);
         if (item.kind === "user") {
           return (
-            <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+            <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ display: "flex", justifyContent: "flex-end" }}>
               <div style={{ maxWidth: "85%", background: "var(--user-bg)", border: "1px solid rgba(59,130,246,0.2)", borderRadius: 12, padding: "8px 12px", fontSize: 14, lineHeight: 1.7 }}>
                 {item.text}
               </div>
@@ -435,8 +502,16 @@ function ChatPane({
           );
         }
         // R-TOOLCARDS:有工具调用的一轮走 AssistantTurn;没有的与改动前一字不差(任务卡验收 #4)
-        if (item.turn) return <AssistantTurn key={i} text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />;
-        return <AssistantMessage key={i} text={item.text} streaming={!item.done} onAsk={onAsk} />;
+        const body = item.turn ? (
+          <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
+        ) : (
+          <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
+        );
+        return (
+          <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ minWidth: 0 }}>
+            {body}
+          </div>
+        );
       })}
     </div>
   );
@@ -476,24 +551,39 @@ function EmptyState({ onSuggest }: { onSuggest: (text: string) => void }) {
 }
 
 /**
+ * 移植自 @agegr/pi-web@0.20.0(#1797):当 textarea 增高封顶进入内部滚动、且光标正在文末时,
+ * 把内部滚动条滚到底部,避免窗口变窄重折行或继续键入时末尾光标落到可视区之外。
+ */
+export function scrollTextareaCaretIntoView(el: HTMLTextAreaElement): void {
+  if (typeof document === "undefined" || document.activeElement !== el) return;
+  if (el.selectionStart === el.selectionEnd && el.selectionStart === el.value.length && el.scrollHeight > el.clientHeight) {
+    el.scrollTop = el.scrollHeight;
+  }
+}
+
+/**
  * 输入框随内容增高(画板 2q / 4v:「溢出就自然换行、输入框长到两行,不裁不省略」)。
- *
- * 【为什么必须做】R-CROSSLINK 之前输入框里只有访客自己敲的字,一行装得下;
- * 预填进来的是一整句追问,单行 `<input>` 只会横向滚动、把大半句话藏起来 ——
- * 而「访客看得见」正是 `docs/security.md` §0 第 10 条的全部兜底。
- *
- * 【为什么设上限】不封顶的话,`?ask=` 那条链接最多能塞 1000 字,在 390 宽下是五十来行、
- * 整个屏幕都成了输入框。到上限后**框内自己滚**,文本一个字都没少 —— 与「不裁不省略」不冲突。
+ * R-PI-UPGRADE(#1797):增高时保留 scrollTop 并贴底跟随文末光标,挂 ResizeObserver 处理宽度变化导致的重折行。
  */
 function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: string) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // clientHeight 含 padding 不含 border,offsetHeight 两者都含 —— 差值就是上下 border。
-    // 盒模型是 border-box,直接把 scrollHeight 写进 height 会一次比一次矮 2px。
-    const borders = el.offsetHeight - el.clientHeight;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + borders}px`;
+    const resize = () => {
+      // clientHeight 含 padding 不含 border,offsetHeight 两者都含 —— 差值就是上下 border。
+      // 盒模型是 border-box,直接把 scrollHeight 写进 height 会一次比一次矮 2px。
+      const prevScrollTop = el.scrollTop;
+      const borders = el.offsetHeight - el.clientHeight;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight + borders}px`;
+      el.scrollTop = prevScrollTop;
+      scrollTextareaCaretIntoView(el);
+    };
+    resize();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [ref, value]);
 }
 
@@ -510,43 +600,249 @@ const INPUT_LINE = 19;
 const INPUT_MAX_LINES = 5;
 
 /**
+ * R-PI-UPGRADE(#1829):斜杠命令与参数补全浮层(对齐主站 1px var(--border) + r7 + var(--bg) tokens)。
+ */
+function SlashCompletionMenu({
+  state,
+  activeIndex,
+  onHover,
+  onPick,
+}: {
+  state: Exclude<SlashCompletionState, { kind: "none" }>;
+  activeIndex: number;
+  onHover: (idx: number) => void;
+  onPick: (idx: number) => void;
+}) {
+  return (
+    <div
+      role="listbox"
+      style={{
+        position: "absolute",
+        left: 16,
+        right: 16,
+        bottom: "calc(100% + 4px)",
+        zIndex: 20,
+        background: "var(--bg)",
+        border: "1px solid var(--border)",
+        borderRadius: 7,
+        boxShadow: "0 4px 16px rgba(0, 0, 0, 0.08)",
+        padding: 4,
+        maxHeight: 224,
+        overflowY: "auto",
+      }}
+    >
+      <div
+        style={{
+          ...mono(10),
+          color: "var(--text-dim)",
+          padding: "3px 8px 5px",
+          borderBottom: "1px solid var(--border)",
+          marginBottom: 4,
+          display: "flex",
+          justifyContent: "space-between",
+        }}
+      >
+        <span>{state.kind === "command" ? "斜杠命令" : `/${state.command.name} 参数`}</span>
+        <span>↑↓ 选择 · Tab 补全 · Esc 关闭</span>
+      </div>
+      {state.kind === "command"
+        ? state.items.map((cmd, idx) => (
+            <div
+              key={cmd.name}
+              role="option"
+              aria-selected={idx === activeIndex}
+              onMouseEnter={() => onHover(idx)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onPick(idx);
+              }}
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: 10,
+                padding: "6px 8px",
+                borderRadius: 5,
+                cursor: "pointer",
+                background: idx === activeIndex ? "var(--bg-selected)" : "transparent",
+              }}
+            >
+              <span style={{ ...mono(12, 600), color: "var(--accent)", flex: "none" }}>/{cmd.name}</span>
+              <span style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {cmd.description}
+              </span>
+            </div>
+          ))
+        : state.items.map((arg, idx) => (
+            <div
+              key={arg.value}
+              role="option"
+              aria-selected={idx === activeIndex}
+              onMouseEnter={() => onHover(idx)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onPick(idx);
+              }}
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: 10,
+                padding: "6px 8px",
+                borderRadius: 5,
+                cursor: "pointer",
+                background: idx === activeIndex ? "var(--bg-selected)" : "transparent",
+              }}
+            >
+              <span style={{ ...mono(12, 600), color: "var(--text)", flex: "none" }}>{arg.label}</span>
+              {arg.description && (
+                <span style={{ fontSize: 12, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {arg.description}
+                </span>
+              )}
+            </div>
+          ))}
+    </div>
+  );
+}
+
+/**
  * 输入区(画板 1a)。`busy` = 这一轮回复还在生成中:发送按钮换成转圈并禁用。
  *
  * 输入框**不禁用** —— 生成期间照样可以把下一句先打好;真正的拦截在 `send()`
  * 里(streaming 时直接 return),回车与点击走的是同一个出口。
  *
- * R-CROSSLINK 把 `<input>` 换成 `<textarea>`(画板 2q 的两行态)。**静息高度一字不改**:
- * 行高仍取 `normal`(画板 1a 的空框没写 line-height,2q 那句 `line-height:1.5` 是画布里
- * 两行态的写法;取 1.5 会让空框凭空高 4px,那是规则 7 明确禁止的「动既有页面样式」)。
- * 回车仍是「发送」而不是换行(`preventDefault` 挡住 textarea 的默认行为),
- * 与改动前一字不差;换行只会来自自动折行。
+ * R-PI-UPGRADE:支持 IME 组合态守卫(`isComposing`)、`Shift+Enter` 换行、`ResizeObserver` 贴底光标跟随,
+ * 以及 `/` 斜杠命令与参数补全浮层。
  */
 function InputBar({
   value,
   onChange,
   onSend,
+  onExecSlash,
   busy,
   inputRef,
 }: {
   value: string;
   onChange: (v: string) => void;
   onSend: () => void;
+  onExecSlash: (raw: string) => void;
   busy: boolean;
   /** R-CROSSLINK:预填之后要把光标停在句尾(画板 2q),所以容器要拿得到这个输入框 */
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   useAutoGrow(inputRef, value);
+  const [cursor, setCursor] = useState(value.length);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+
+  const completion = useMemo<SlashCompletionState>(() => {
+    if (dismissedFor === value) return { kind: "none" };
+    return resolveSlashCompletion(value, cursor);
+  }, [value, cursor, dismissedFor]);
+
+  const itemCount = completion.kind === "none" ? 0 : completion.items.length;
+  const safeIdx = itemCount > 0 ? Math.min(activeIdx, itemCount - 1) : 0;
+
+  const applyCompletion = useCallback(
+    (idx: number, executeLocal: boolean) => {
+      if (completion.kind === "none") return;
+      if (completion.kind === "command") {
+        const cmd = completion.items[idx];
+        if (!cmd) return;
+        if (cmd.getArgumentCompletions) {
+          const next = `/${cmd.name} `;
+          onChange(next);
+          setCursor(next.length);
+          setActiveIdx(0);
+          setDismissedFor(null);
+        } else if (executeLocal && !cmd.isPrompt) {
+          onExecSlash(`/${cmd.name}`);
+          setActiveIdx(0);
+          setDismissedFor(null);
+        } else {
+          const next = `/${cmd.name}`;
+          onChange(next);
+          setCursor(next.length);
+          setDismissedFor(next);
+        }
+      } else {
+        const arg = completion.items[idx];
+        if (!arg) return;
+        const cmd = completion.command;
+        if (executeLocal && !cmd.isPrompt) {
+          onExecSlash(`/${cmd.name} ${arg.value}`);
+          setActiveIdx(0);
+          setDismissedFor(null);
+        } else {
+          const next = `/${cmd.name} ${arg.value}${cmd.isPrompt ? " " : ""}`;
+          onChange(next);
+          setCursor(next.length);
+          setDismissedFor(next);
+        }
+      }
+      inputRef.current?.focus();
+    },
+    [completion, onChange, onExecSlash, inputRef],
+  );
+
   return (
     // align-items 从 center 改成 flex-end(画板 2q 的输入栏就是 flex-end):
     // 单行时两者一模一样,长到两行时发送按钮跟着底边走,与画板一致
-    <div style={{ padding: "12px 16px", borderTop: "1px solid var(--border)", display: "flex", gap: 8, alignItems: "flex-end" }}>
+    <div style={{ position: "relative", padding: "12px 16px", borderTop: "1px solid var(--border)", display: "flex", gap: 8, alignItems: "flex-end" }}>
+      {completion.kind !== "none" && (
+        <SlashCompletionMenu
+          state={completion}
+          activeIndex={safeIdx}
+          onHover={setActiveIdx}
+          onPick={(idx) => applyCompletion(idx, true)}
+        />
+      )}
       <textarea
         ref={inputRef}
         rows={1}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onSend(); } }}
-        placeholder="和 agent 说点什么…(右侧实时显示内核轨迹)"
+        onChange={(e) => {
+          const next = e.target.value;
+          onChange(next);
+          setCursor(e.target.selectionStart ?? next.length);
+          setActiveIdx(0);
+          if (dismissedFor !== null && dismissedFor !== next) setDismissedFor(null);
+        }}
+        onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (completion.kind !== "none" && itemCount > 0) {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActiveIdx((i) => (i + 1) % itemCount);
+              return;
+            }
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActiveIdx((i) => (i - 1 + itemCount) % itemCount);
+              return;
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setDismissedFor(value);
+              return;
+            }
+            if (e.key === "Tab") {
+              e.preventDefault();
+              applyCompletion(safeIdx, false);
+              return;
+            }
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              applyCompletion(safeIdx, true);
+              return;
+            }
+          }
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            onSend();
+          }
+        }}
+        placeholder="和 agent 说点什么…（输入 / 查看快捷命令，Shift+Enter 换行）"
         style={{
           flex: 1, border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px",
           fontSize: 14, color: "var(--text)", background: "var(--bg)", outline: "none", font: "inherit",
@@ -584,6 +880,8 @@ function InputBar({
   );
 }
 
+const SIDEBAR_DENSITY_KEY = "xray:sidebar-density";
+
 export function Workbench() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -593,6 +891,7 @@ export function Workbench() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [panel, setPanel] = useState<Panel>("timeline");
   const [events, setEvents] = useState<TraceEvent[]>([]);
+  const [sidebarDensity, setSidebarDensity] = useState<SidebarDensity>("regular");
   /**
    * 顶栏统计条的会话累计(R-USAGE)。两条通路都写它:打开会话时由
    * `GET /agent/sessions/:id` 给初值,每轮结束由 `/agent/ask` 的收尾帧更新。
@@ -603,6 +902,28 @@ export function Workbench() {
   // 会话切换的请求序号:连点两个会话时,先发后到的历史加载必须被丢弃,
   // 否则 UI 会被旧会话的消息覆盖(codex review P2)
   const loadSeq = useRef(0);
+  // R-PI-UPGRADE(#1723/#1747):流式运行代次守卫,防止切换/新建会话后旧流回调串台
+  const runGenRef = useRef(0);
+  const sessionIdRef = useRef<string | null>(null);
+  sessionIdRef.current = sessionId;
+
+  const setDensity = useCallback((next: SidebarDensity) => {
+    setSidebarDensity(next);
+    try {
+      window.localStorage.setItem(SIDEBAR_DENSITY_KEY, next);
+    } catch {
+      // private mode / storage disabled
+    }
+  }, []);
+
+  const toggleDensity = useCallback(() => {
+    setDensity(sidebarDensity === "compact" ? "regular" : "compact");
+  }, [sidebarDensity, setDensity]);
+
+  const updateDraft = useCallback((next: string) => {
+    setDraft(next);
+    saveDraft(draftKeyFor(sessionIdRef.current), next);
+  }, []);
 
   // ── R-CROSSLINK:三条联动共用的那一个原语 + 两个方向的定位 ────────────────
   // 输入框(桌面 InputBar / 移动壳各一份,同一个 ref —— 两套壳同时只挂一套)
@@ -680,6 +1001,15 @@ export function Workbench() {
    * 地址栏里也不会留着那段文本被顺手复制走。**不写 localStorage、不写 cookie**。
    */
   useEffect(() => {
+    try {
+      const savedDensity = window.localStorage.getItem(SIDEBAR_DENSITY_KEY);
+      if (savedDensity === "compact" || savedDensity === "regular") {
+        setSidebarDensity(savedDensity);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const url = new URL(window.location.href);
     const text = readAskParam(url.search);
     // 【判「有没有 ask」只能问 URLSearchParams,不能在原始串上找 "ask="】(codex 第 1 轮 P2)
@@ -689,12 +1019,17 @@ export function Workbench() {
       url.searchParams.delete("ask");
       window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     }
-    if (!text) return;
-    setDraft(text);
-    setPrefillAt((n) => n + 1);
-    // 这一次不是用户手势(是刚落地),iOS 大概率不弹键盘;桌面与安卓会聚焦,
-    // 与画板 4x「聚焦并弹键盘」尽量对齐,拿不到也不影响文本已经在框里
-    inputRef.current?.focus();
+    if (text) {
+      setDraft(text);
+      setPrefillAt((n) => n + 1);
+      // 这一次不是用户手势(是刚落地),iOS 大概率不弹键盘;桌面与安卓会聚焦,
+      // 与画板 4x「聚焦并弹键盘」尽量对齐,拿不到也不影响文本已经在框里
+      inputRef.current?.focus();
+      return;
+    }
+    // R-PI-UPGRADE(#1810):无 `/?ask=` 预填时恢复新会话未发送草稿
+    const restored = loadDraft(draftKeyFor(null));
+    if (restored) setDraft(restored);
   }, []);
 
   /**
@@ -788,10 +1123,12 @@ export function Workbench() {
     (id: string) => {
       if (streaming) return;
       const seq = ++loadSeq.current;
+      runGenRef.current++;
       setPanel("timeline");
       // 目标会话立刻生效:即便加载还没回来,状态也已经指向**这个**会话
       setSessionId(id);
       setItems([]);
+      setDraft(loadDraft(draftKeyFor(id)));
       // 定位请求属于**上一个**会话(codex 第 1 轮 P2):行键是 `s<seq>` 而 seq 每个会话都从 0 起,
       // 留着它的话,下一次 TimelineView 挂载(移动端关掉再打开 Sheet 就是一次)会拿旧请求去展开
       // 新会话里同键的**无关行**,还顺手关掉贴底跟随。卡片那侧同理(toolCallId 不跨会话)。
@@ -830,10 +1167,17 @@ export function Workbench() {
   const startNew = useCallback(() => {
     if (streaming) return;
     loadSeq.current++; // 作废在途的历史加载
+    runGenRef.current++;
+    const hadSession = sessionIdRef.current !== null;
     setLoadingHistory(false);
     setSessionId(null);
     setItems([]);
-    setDraft("");
+    if (hadSession) {
+      setDraft(loadDraft(draftKeyFor(null)));
+    } else {
+      setDraft("");
+      clearDraft(draftKeyFor(null));
+    }
     setPanel("timeline");
     setUsage(null); // 新会话没有累计,统计条回到占位(R-USAGE)
     clearLocate(); // 同 openSession:定位请求不跨会话
@@ -861,6 +1205,7 @@ export function Workbench() {
       if (!window.confirm(`删除会话「${title}」?对话内容与轨迹会一并删除,不可恢复。`)) return;
       deleteSession(id)
         .then(() => {
+          clearDraft(draftKeyFor(id));
           if (sessionId === id) startNew();
         })
         .catch((err) => console.error("delete session failed:", err))
@@ -881,6 +1226,8 @@ export function Workbench() {
     // 这个会话的历史就再也不会出现在界面上(复审 P2)。加载只有几十毫秒,
     // 与 streaming 期间的拦截是同一种处理。
     if (!prompt || streaming || loadingHistory) return false;
+    const runGen = ++runGenRef.current;
+    const isStale = () => runGenRef.current !== runGen;
     setPanel("timeline");
     setItems((prev) => [...prev, { kind: "user", text: prompt }]);
     setStreaming(true);
@@ -905,10 +1252,19 @@ export function Workbench() {
     const snapshot = (done: boolean): ChatItem => ({
       kind: "assistant",
       text: assistant,
-      turn: turn ? { ...turn, toolCalls: turn.toolCalls.map((c) => ({ ...c })) } : undefined,
+      turn: turn
+        ? {
+            ...turn,
+            toolCalls: turn.toolCalls.map((c) => ({
+              ...c,
+              codemodeCalls: c.codemodeCalls ? c.codemodeCalls.map((x) => ({ ...x })) : undefined,
+            })),
+          }
+        : undefined,
       done,
     });
     const commit = (done = false) => {
+      if (isStale()) return;
       const item = snapshot(done);
       const first = !started;
       started = true;
@@ -916,27 +1272,39 @@ export function Workbench() {
     };
     const flushNow = () => {
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (isStale()) { pending = false; return; }
       if (pending) { pending = false; commit(); }
     };
     const schedule = () => {
+      if (isStale()) return;
       pending = true;
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; flushNow(); });
     };
-    const onDelta = (text: string) => {
-      assistant += text;
+    const onDelta = (deltaText: string) => {
+      if (isStale()) return;
+      assistant += deltaText;
       schedule();
     };
     const onToolStart = (call: { toolCallId: string; name: string; at: number; inputPreview: string }) => {
+      if (isStale()) return;
       turn ??= { modelRoundTrips: 0, turnMs: 0, toolCalls: [] };
       turn.toolCalls.push({ ...call, resultPreview: "", isError: false });
       schedule();
     };
-    const onToolEnd = (end: { toolCallId: string; resultPreview: string; isError: boolean; durationMs: number }) => {
+    const onToolEnd = (end: {
+      toolCallId: string;
+      resultPreview: string;
+      isError: boolean;
+      durationMs: number;
+      codemodeCalls?: CodemodeCallView[];
+    }) => {
+      if (isStale()) return;
       const call = turn?.toolCalls.find((c) => c.toolCallId === end.toolCallId);
       if (!call) return;
       call.resultPreview = end.resultPreview;
       call.isError = end.isError;
       call.durationMs = end.durationMs;
+      if (end.codemodeCalls) call.codemodeCalls = end.codemodeCalls;
       schedule();
     };
     // 收尾(done / error / 网络断开三处都走这里,只生效一次):先把在途帧落地,再把助手项标成 done ——
@@ -949,6 +1317,11 @@ export function Workbench() {
     const finalize = (summary?: TurnSummary) => {
       if (finalized) return;
       finalized = true;
+      if (isStale()) {
+        if (frame) { cancelAnimationFrame(frame); frame = 0; }
+        pending = false;
+        return;
+      }
       flushNow();
       if (!started) return;
       if (turn) {
@@ -965,15 +1338,16 @@ export function Workbench() {
     askStream(
       { prompt, sessionId: sessionId ?? undefined },
       {
-        onSession: setSessionId,
+        onSession: (id) => { if (!isStale()) setSessionId(id); },
         onDelta,
         onToolStart,
         onToolEnd,
         onDone: finalize,
         // R-USAGE:一轮结束时顶栏当场更新(done 与 error 两种收尾都会给)
-        onUsage: setUsage,
+        onUsage: (u) => { if (!isStale()) setUsage(u); },
         // 先收尾再追加错误行:否则后到的 flush 会以「就地替换末项」的语义把这条错误消息顶掉。
         onError: (message, summary) => {
+          if (isStale()) return;
           finalize(summary);
           setItems((prev) => [...prev, { kind: "assistant", text: message, done: true }]);
         },
@@ -981,20 +1355,60 @@ export function Workbench() {
     )
       .catch((err) => {
         console.error("ask failed:", err);
+        if (isStale()) return;
         finalize();
         setItems((prev) => [...prev, { kind: "assistant", text: askErrorText(err), done: true }]);
       })
       .finally(() => {
-        finalize();
-        setStreaming(false);
+        if (!isStale()) {
+          finalize();
+          setStreaming(false);
+        }
         refreshSessions();
       });
     return true;
   }, [streaming, loadingHistory, sessionId, refreshSessions]);
 
+  const clearActiveDraft = useCallback(() => {
+    setDraft("");
+    clearDraft(draftKeyFor(sessionIdRef.current));
+  }, []);
+
+  const execSlash = useCallback(
+    (raw: string): boolean => {
+      const action = parseSlashAction(raw);
+      if (!action) return false;
+      if (action.kind === "new") {
+        clearActiveDraft();
+        startNew();
+        return true;
+      }
+      if (action.kind === "panel") {
+        setPanel(action.panel);
+        clearActiveDraft();
+        return true;
+      }
+      if (action.kind === "density") {
+        setDensity(action.density);
+        clearActiveDraft();
+        return true;
+      }
+      if (action.kind === "prompt") {
+        if (sendText(action.text)) {
+          clearActiveDraft();
+          return true;
+        }
+        return false;
+      }
+      return false;
+    },
+    [clearActiveDraft, startNew, setDensity, sendText],
+  );
+
   const send = useCallback(() => {
-    if (sendText(draft)) setDraft("");
-  }, [sendText, draft]);
+    if (execSlash(draft)) return;
+    if (sendText(draft)) clearActiveDraft();
+  }, [execSlash, sendText, draft, clearActiveDraft]);
 
   /**
    * 卡片的点击即发(画板 2u / 5a;`docs/security.md` §0 第 12 条)。**回调恒等**:`AssistantMessage` 是 memo 的,`sendText` 随 streaming / sessionId
@@ -1030,7 +1444,7 @@ export function Workbench() {
         eventCount={events.length}
         shownPanel={shownPanel}
         onPanel={setPanel}
-        onDraft={setDraft}
+        onDraft={updateDraft}
         onSend={send}
         onSelect={openSession}
         onNew={startNew}
@@ -1040,7 +1454,7 @@ export function Workbench() {
         inputRef={inputRef}
         sheetRequest={sheetRequest}
         renderChat={() => <MobileChat items={items} rowLink={rowLink} locate={locateCard} onAsk={prefill} />}
-        renderEmpty={() => <MobileEmptyState onSuggest={setDraft} />}
+        renderEmpty={() => <MobileEmptyState onSuggest={updateDraft} />}
         // 内核层照搬:Sheet 里装的就是桌面右栏那四个组件本身
         renderPanel={(p, onPanelExpand) =>
           p === "tools" ? (
@@ -1077,6 +1491,8 @@ export function Workbench() {
       <SessionSidebar
         sessions={sessions}
         selected={sessionId}
+        density={sidebarDensity}
+        onToggleDensity={toggleDensity}
         onSelect={openSession}
         onNew={startNew}
         onRefresh={refreshSessions}
@@ -1105,9 +1521,16 @@ export function Workbench() {
             {active ? (
               <ChatPane items={items} rowLink={rowLink} locate={locateCard} onAsk={prefill} />
             ) : (
-              <EmptyState onSuggest={setDraft} />
+              <EmptyState onSuggest={updateDraft} />
             )}
-            <InputBar value={draft} onChange={setDraft} onSend={send} busy={streaming} inputRef={inputRef} />
+            <InputBar
+              value={draft}
+              onChange={updateDraft}
+              onSend={send}
+              onExecSlash={execSlash}
+              busy={streaming}
+              inputRef={inputRef}
+            />
           </div>
           {/* 右栏:运行时面板 */}
           <div className="runtime-panel" style={{ width: "42%", minWidth: 300, maxWidth: 500, flex: "none", display: "flex", flexDirection: "column" }}>

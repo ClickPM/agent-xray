@@ -256,6 +256,23 @@ R-WEBFETCH 补记(2026-09-03 所有者裁定,规则 9「先改文档」;**2026-0
   (嵌套、转义、邻接、二次方…),那是设计问题不是缺陷问题,按「严禁以审查代替设计」停下回所有者重定。**链接不过滤**:威胁 9 只讲图片;
   `javascript:` / `data:` 由前端 react-markdown 既有的 `urlTransform` 丢弃,`mailto:` 它本就放行、remark-gfm 还会把正文里的裸邮箱自动变成 mailto 链接
 
+R-PI-UPGRADE 补记(2026-12-01 所有者裁定,规则 9「先改文档」—— 落点:`apps/api/agent/runtime.ts` / `tools.ts` / `subagent.ts` / `guard.ts` / `catalog.ts` / 迁移 `018`):
+
+- **开放内置 `codemode`,显式关闭内置 MCP**:
+  - `@earendil-works/pi-coding-agent@1.7.0` 内置扩展 `createCodemodeExtension({ models: false })` 把模型编写的 JavaScript 跑在 QuickJS-WASM 隔离沙箱内(256 MiB 堆上限、`PI_CODEMODE_MAX_WORKERS=2` 并发 worker 上限、无文件系统、无网络、无 `process.env`)。
+  - **唯一能力 = 调用当前会话白名单内已授权的工具**:脚本内所有嵌套调用经 `ctx.executeTool` 走完整的 agent 工具管线(`xray-guard` 守卫、`tool_call` / `tool_result` 观测、schema 校验与各工具自身限额/沙箱边界)。
+  - **强制 `models: false`**:绝不向脚本暴露 `models` 命名空间,防止脚本经 `models.getModelsOfType` / `models.getAvailableOfType` 探测服务端 provider / model 配置面(维护 R-LEAK / R-TOOLS 同一口径)。
+  - **显式不开放内置 MCP**:绝不注册 `createMcpExtension()`,并叠 `excludeTools: ["mcp__*"]` 兜底;`noTools: "all"` + 显式 `tools` 白名单保证内置 `read` / `bash` / `edit` / `write` / `find` / `grep` / `ls` / `powershell` 与任何 MCP 工具永不进入会话。
+  - 归属「沙箱执行组」,受 `tool_config` 启停控制(`enabled=TRUE, dangerous=FALSE`,无宿主机/容器权限扩张,可随时经 MCP `tool_config_set` 关闭);守卫扩展对其叠加单轮/单会话次数上限。
+- **开放内置 Subagent(`subagent` 工具,只配 `researcher` 角色,只给读取权限)**:
+  - 参照 `@agegr/pi-web@0.20.0` 的内置 subagent 机制,以进程内只读子会话形态落地(工具名 `subagent`,兼容 MCP `tool_config_set` 的 snake_case 校验)。
+  - **角色闭集只有 `researcher`**:入参 `role` 仅允许 `"researcher"`,拒绝任意其它角色或自定义系统提示覆盖。
+  - **严格只读工具集**:子会话工具集合强制取「当前父会话已启用工具 ∩ 只读闭集(`notes_list` / `notes_get` / `notes_search` / `source_list` / `source_read` / `source_search` / `skill_load`)」,**永不包含**写库工具(`session_rename` / `generate_image`)、外呼工具(`web_search` / `generate_image`)、脚本执行(`skill_run`)、`codemode`、MCP 或递归 `subagent`(从结构上杜绝递归派生与写面/外呼放大)。
+  - **资源与费用有界**:子会话共享隔离 `ISOLATED_DIR`、`noTools: "all"`、`SessionManager.inMemory`、硬上限 `maxTurns` ≤ 6、单次超时 ≤ 90s;守卫扩展对 `subagent` 施加每轮/每会话调用次数上限;子会话的 token 与费用计入父会话 `daily_quota` 与 `totalTokens`;子会话输出过 `capText` 并按不可信资料处理。
+- **前端 PlantUML 渲染边界**(参照 `pi-web v0.20.0`):
+  - ` ```plantuml ` / ` ```puml ` 代码块**默认只显示源码**,访客主动点击「在 plantuml.com 渲染」后才经 PlantUML 文本编码生成 `https://www.plantuml.com/plantuml/svg/<encoded>` 并以 `<img referrerPolicy="no-referrer">` 展示(URL 上限 6000 字节,点击前零外呼,无脚本执行)。
+
+
 ### 第 2 层 · 数据面只读
 
 - 教程库工具走独立 Postgres 角色 `agent_ro`:仅对 `notes_categories` / `notes_series` / `notes_chapters` 三张表 `SELECT`(R-SOURCE 起再加 `source_snapshots` / `source_files` 两张,见本层 R-SOURCE 补记),对 `llm_config` / `websearch_config` / `imagegen_config` / `tool_config` / `about_content` / `notes_assets` / `generated_images` / `mcp_audit` / `daily_quota` / `visits` 无任何权限
@@ -451,6 +468,12 @@ R-LEAK 补记(2026-09-08,所有者裁定「修」;规则 9「先改文档」—�
 - **同族排查是交付项**:`agent/` 下所有进 `onUpdate` / `progress` / 事件 `data` / 工具结果的字符串模板逐个核(至少 `websearch.ts` 四个 phase、
   `imagegen.ts` 的 `ImageGenPhase`、`skill-runner.ts` 失败文案、`tools.ts` 固定文案、`events.ts` 其余派生项),清单回填任务卡。
 - **存量不回填**:既有 `trace_events` 行随 3 天保留期清掉(§6 R-VISITOR);发版后 3 天内旧会话回放仍见旧值,所有者已知。
+
+R-PI-UPGRADE 补记(2026-12-01 所有者裁定,规则 9「先改文档」—— 落点:`apps/api/agent/events.ts` / `runtime.ts`):
+
+- **41 种扩展事件全量观测 + 白名单脱敏**:pi SDK 升级至 `1.7.0` 后扩展事件从 34 种扩至 **41 种**(新增 `mcp_servers_change` / `context_with_system` / `cache_warming_decision` / `provider_stream_event` / `agent_before_settle` / `ui_prompt_start` / `ui_prompt_end`,全部纳入 `EVENT_MODES` 与白名单脱敏)。
+- **新增事件严守不泄配置面 / 费用面 / 原文**:`provider_stream_event` 绝不放行 `provider` / `api` / `model` / 原始 `data`(仅派生安全类型标签 `streamType` 与采样统计 `sampledOmitted`);`cache_warming_decision` 只放行 `{type, action}`(不放行 `warmCost` / `missCost` / `continuationProbability`);`mcp_servers_change` 仅派生 `{serverCount}`;`context_with_system` 仅派生 `{messageCount}`(绝不放行系统提示词或消息原文);`agent_before_settle` 仅放行 `{type}`;`ui_prompt_start` / `ui_prompt_end` 只放行 `{type, reason, kind}`(不透出未清洗的自由文本)。
+- **高频事件降低采样频率**:采集层(`runtime.ts` / `events.ts`)对 `provider_stream_event`、`message_update`、`tool_execution_update` 按会话做时间窗/步长采样(保留窗口首帧与终态/错误帧,相邻被跳过条数记在 `sampledOmitted` 派生字段中),既保留完整观测信号,又防止流式高峰冲垮轨迹缓冲与 Postgres 写入。
 
 ## 3. 凭据管理
 
