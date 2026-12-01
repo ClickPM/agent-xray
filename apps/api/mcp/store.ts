@@ -336,6 +336,7 @@ export async function deleteChapter(seriesSlug: string, slug: string): Promise<v
 export interface AssetMetaRow {
   seriesSlug: string;
   name: string;
+  title: string;
   contentType: string;
   byteSize: number;
   etag: string;
@@ -345,7 +346,7 @@ export interface AssetMetaRow {
 
 export async function listAssets(seriesSlug?: string): Promise<AssetMetaRow[]> {
   return db.rawQueryAll<AssetMetaRow>(
-    `SELECT series_slug AS "seriesSlug", name, content_type AS "contentType",
+    `SELECT series_slug AS "seriesSlug", name, title, content_type AS "contentType",
             byte_size AS "byteSize", etag, ${ms("updated_at", "updatedAt")}
        FROM notes_assets
       WHERE $1::text IS NULL OR series_slug = $1
@@ -356,17 +357,22 @@ export async function listAssets(seriesSlug?: string): Promise<AssetMetaRow[]> {
 
 export interface PutAssetResult {
   created: boolean;
+  title: string;
   byteSize: number;
   etag: string;
   /** 对外可访问的地址(与 R5 存量口径一致,不带 /api 前缀) */
   url: string;
+  /** HTML / PPTX 的独立在线预览页地址;图片为 null */
+  previewUrl: string | null;
 }
 
 export async function putAsset(input: {
   seriesSlug: string;
   name: string;
+  title?: string;
   contentType: string;
   bytes: Buffer;
+  previewUrl?: string | null;
 }): Promise<PutAssetResult> {
   const series = await db.rawQueryRow<{ slug: string }>(
     `SELECT slug FROM notes_series WHERE slug = $1`,
@@ -374,26 +380,38 @@ export async function putAsset(input: {
   );
   if (!series) throw new NotFoundError(`系列 ${input.seriesSlug} 不存在,先建系列`);
 
+  const title = (input.title ?? "").trim();
   const etag = sha256Hex(input.bytes);
   const row = await db.rawQueryRow<{ action: string }>(
-    `INSERT INTO notes_assets (series_slug, name, content_type, bytes, byte_size, etag, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, now())
+    `INSERT INTO notes_assets (series_slug, name, title, content_type, bytes, byte_size, etag, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now())
      ON CONFLICT (series_slug, name) DO UPDATE
-        SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes,
+        SET title = EXCLUDED.title, content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes,
             byte_size = EXCLUDED.byte_size, etag = EXCLUDED.etag, updated_at = now()
      RETURNING CASE WHEN xmax = 0 THEN 'created' ELSE 'updated' END AS action`,
     input.seriesSlug,
     input.name,
+    title,
     input.contentType,
     input.bytes,
     input.bytes.length,
     etag,
   );
+  const previewUrl =
+    input.previewUrl !== undefined
+      ? input.previewUrl
+      : input.contentType === "text/html" ||
+          input.contentType ===
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        ? `/notes/${input.seriesSlug}/files/${input.name}`
+        : null;
   return {
     created: row?.action === "created",
+    title,
     byteSize: input.bytes.length,
     etag,
     url: `/notes/${input.seriesSlug}/${input.name}`,
+    previewUrl,
   };
 }
 

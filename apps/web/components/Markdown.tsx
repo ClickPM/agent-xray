@@ -24,7 +24,11 @@ import rehypeKatex from "rehype-katex";
 import { remarkLinkHref } from "@/lib/remark-link-href";
 import { remarkComponentBudget } from "@/lib/remark-component-budget";
 import { ChatFencePre, ChatFenceProvider } from "@/components/ChatFence";
-import { CodeBlock, fenceLang, type PreChild } from "@/components/CodeBlock";
+import { CodeBlock, codeText, fenceLang, type PreChild } from "@/components/CodeBlock";
+import { MermaidBlock } from "@/components/notes/MermaidBlock";
+import { HtmlPreview } from "@/components/notes/HtmlPreview";
+import { PptxPreview } from "@/components/notes/PptxPreview";
+import { parseNotesDocumentUrl, type NotesDocRef } from "@/lib/notes-media";
 // KaTeX 自带样式表:字体文件由构建产物同源提供(不连 CDN,与 app/layout.tsx
 // 自托管 JetBrains Mono 同一个理由 —— 境内首访不能挂在外域字体请求上)。
 import "katex/dist/katex.min.css";
@@ -53,6 +57,44 @@ const COMPONENT_BUDGET = 2;
 function plainPre({ children }: { children?: ReactNode }) {
   const child = children as PreChild;
   return <CodeBlock lang={fenceLang(child)}>{child?.props?.children}</CodeBlock>;
+}
+
+/**
+ * R-NOTES-RICH:Notes 文章开启 `mermaid` 时的围栏渲染器(模块级恒等函数,避免子树重挂)。
+ * 仅处理 `language-mermaid`,其余语言走完全相同的 `CodeBlock`。
+ */
+function notesPre({ children }: { children?: ReactNode }) {
+  const child = children as PreChild;
+  const lang = fenceLang(child);
+  if (lang === "mermaid") {
+    return <MermaidBlock code={codeText(child?.props?.children)} />;
+  }
+  return <CodeBlock lang={lang}>{child?.props?.children}</CodeBlock>;
+}
+
+function renderDocEmbed(doc: NotesDocRef, alt?: string) {
+  const title = alt?.trim() || doc.file;
+  if (doc.kind === "html") {
+    return <HtmlPreview url={doc.rawUrl} title={title} previewUrl={doc.previewUrl} mode="inline" />;
+  }
+  return <PptxPreview url={doc.rawUrl} title={title} previewUrl={doc.previewUrl} mode="inline" />;
+}
+
+/** 探测段落节点是否「仅含一张 Notes HTML/PPTX 嵌入图」,用于免包 `<p>` 避免 `<div> in <p>` 水合告警 */
+function singleNotesDocImage(node: unknown): { doc: NotesDocRef; alt: string } | null {
+  const el = node as HastNode | undefined;
+  if (!el || el.type !== "element" || !el.children?.length) return null;
+  const meaningful = el.children.filter(
+    (c) => !(c.type === "text" && (!c.value || c.value.trim() === "")),
+  );
+  if (meaningful.length !== 1) return null;
+  const only = meaningful[0];
+  if (only.type !== "element" || only.tagName !== "img") return null;
+  const src = typeof only.properties?.src === "string" ? only.properties.src : "";
+  const doc = parseNotesDocumentUrl(src);
+  if (!doc) return null;
+  const alt = typeof only.properties?.alt === "string" ? only.properties.alt : "";
+  return { doc, alt };
 }
 
 /**
@@ -251,6 +293,8 @@ export function Markdown({
   linkHref,
   cards = false,
   html = false,
+  mermaid = false,
+  previewAssets = false,
   streaming = false,
   onAsk,
 }: {
@@ -276,6 +320,16 @@ export function Markdown({
    */
   html?: boolean;
   /**
+   * R-NOTES-RICH:把 ` ```mermaid ` 围栏渲染为可横纵滚动/缩放的 SVG 图表。**默认关**:仅 Notes 章节页开启,
+   * Skills / Source / Runtime 不受影响。
+   */
+  mermaid?: boolean;
+  /**
+   * R-NOTES-RICH:把正文里的 `![标题](/notes/<series>/<file>.html|.pptx)` 渲染为内联在线预览框,
+   * 并把 `[标题](/notes/<series>/<file>.html|.pptx)` 普通链接指向独立预览页。**默认关**:仅 Notes 章节页开启。
+   */
+  previewAssets?: boolean;
+  /**
    * 这段正文还在流式到达。围栏已开、未闭合的那段时间画骨架(画板 2t 段①);闭合后仍不合法就落回代码块。
    * 只在 `cards` / `html` 为真时有意义。
    */
@@ -286,7 +340,7 @@ export function Markdown({
 }) {
   // R-CARDS / R-CARDS-2:会话区(两种开关任一为真)把围栏交给恒等的 ChatFencePre,渲染时会变的东西经 Context 送进去;
   // 「前两个」的标记由 remarkComponentBudget 在 mdast 上打(排在 remarkDollarGuard 之后:它重解析时会换一棵树,标记要打在最终那棵上)。
-  // 两种开关都关时走内联的普通 pre、不挂这个插件,与改动前一字不差。
+  // 两种开关都关时走普通 pre(或 Notes 开启 mermaid 时的 notesPre)、不挂这个插件,与改动前一字不差。
   const chat = cards || html;
   const remarkPlugins = [
     remarkGfm,
@@ -331,12 +385,24 @@ export function Markdown({
         h6: ({ children }) => (
           <h6 style={{ fontSize: 13, fontWeight: 650, marginTop: 18, marginBottom: 0 }}>{children}</h6>
         ),
-        p: ({ children }) => <p style={para}>{children}</p>,
-        a: ({ href, children }) => (
-          <a href={href} style={{ color: "var(--accent)" }}>
-            {children}
-          </a>
-        ),
+        p: ({ node, children }) => {
+          if (previewAssets) {
+            const embedded = singleNotesDocImage(node);
+            if (embedded) return renderDocEmbed(embedded.doc, embedded.alt);
+          }
+          return <p style={para}>{children}</p>;
+        },
+        a: ({ href, children }) => {
+          const target =
+            previewAssets && typeof href === "string"
+              ? parseNotesDocumentUrl(href)?.previewUrl ?? href
+              : href;
+          return (
+            <a href={target} style={{ color: "var(--accent)" }}>
+              {children}
+            </a>
+          );
+        },
         strong: ({ children }) => <strong style={{ fontWeight: 650 }}>{children}</strong>,
         ul: ({ children }) => <ul style={{ ...para, paddingLeft: 22 }}>{children}</ul>,
         ol: ({ children }) => <ol style={{ ...para, paddingLeft: 22 }}>{children}</ol>,
@@ -352,25 +418,39 @@ export function Markdown({
             {children}
           </blockquote>
         ),
-        img: ({ src, alt }) => (
-          // eslint-disable-next-line @next/next/no-img-element -- 正文图是同源静态资源,
-          // 尺寸未知且不参与布局位移优化;上 next/image 会为每张图引入运行时开销
-          <img
-            src={typeof src === "string" ? src : ""}
-            alt={alt ?? ""}
-            style={{
-              display: "block", maxWidth: "100%", height: "auto", marginTop: 14,
-              border: "1px solid var(--border)", borderRadius: 7,
-            }}
-          />
-        ),
+        img: ({ src, alt }) => {
+          const rawSrc = typeof src === "string" ? src : "";
+          if (previewAssets) {
+            // 若嵌入写在混合段落里(未走上方 singleNotesDocImage 整段直出),退化成在线预览链接,避免 <div> 落进 <p>
+            const doc = parseNotesDocumentUrl(rawSrc);
+            if (doc) {
+              return (
+                <a href={doc.previewUrl} style={{ color: "var(--accent)" }}>
+                  [{doc.kind.toUpperCase()} 预览] {alt?.trim() || doc.file} ↗
+                </a>
+              );
+            }
+          }
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- 正文图是同源静态资源,
+            // 尺寸未知且不参与布局位移优化;上 next/image 会为每张图引入运行时开销
+            <img
+              src={rawSrc}
+              alt={alt ?? ""}
+              style={{
+                display: "block", maxWidth: "100%", height: "auto", marginTop: 14,
+                border: "1px solid var(--border)", borderRadius: 7,
+              }}
+            />
+          );
+        },
         code: ({ className, children }) => {
           // 围栏代码由下面的 pre 负责画卡片,这里只处理行内代码
           if (className?.startsWith("language-")) return <code className={className}>{children}</code>;
           return <span style={inlineCode}>{children}</span>;
         },
-        // 围栏代码块:会话区走 ChatFence.tsx(卡 / 帧 / 骨架 / 代码块四个出口 + 组件预算),其余页面走普通代码块
-        pre: chat ? ChatFencePre : plainPre,
+        // 围栏代码块:会话区走 ChatFence.tsx,Notes 开启 mermaid 时走 notesPre,其余走普通代码块
+        pre: chat ? ChatFencePre : mermaid ? notesPre : plainPre,
         // 画板 2c 没有表格样例;按代码块卡片的同一套 token 构造,不新增视觉语言。
         // 宽表在自己的容器里横向滚动,不让整页出现横向滚动条。
         table: ({ children }) => (

@@ -86,17 +86,21 @@
 		reverse_proxy api:4000
 	}
 
-	# Notes 正文配图(R6)。图片存在 Postgres 里、由 api 运行期供图
-	# (所有者裁定:镜像内不烧任何 notes 内容),但**对外 URL 保持
-	# /notes/<系列>/<哈希>.webp 不变** —— 存量正文里的 markdown 就是这么写的。
+	# Notes 附件(R6 正文配图 + R-NOTES-RICH HTML/PPTX 文档)。附件存在 Postgres 里、由 api 运行期供图/供文件
+	# (所有者裁定:镜像内不烧任何 notes 内容),对外 URL 保持 `/notes/<系列>/<文件名>` 不变。
 	#
-	# 【为什么按扩展名分流】文章页地址是 /notes/<系列>/<章节>,与图片地址同形;
-	# 唯一可靠的区分是扩展名。少了这条的表现是正文里的图全部 404 到 Next 上。
-	# 【为什么要 rewrite】Encore 路由里 /notes/:series/:file 会和既有的
-	# /notes/series/:slug 撞车,所以 api 侧的路径是 /assets/notes/…,这里补前缀。
-	# next.config.ts 有同款 dev 规则,两处改动要同步。
-	@notesAsset path_regexp ^/notes/[^/]+/[^/]+\.(?:webp|png|jpe?g|gif)$
+	# 【为什么按扩展名分流】文章页地址是 /notes/<系列>/<章节>(无扩展名),独立预览页是三段 `/notes/<系列>/files/<文件名>`,
+	# 本正则只匹配两段 + 白名单扩展名,三者互不碰撞。next.config.ts 有同款 dev 规则,两处改动要同步。
+	# 【HTML 直链沙箱头】站点顶层的 `header { Content-Security-Policy "frame-ancestors 'none'" }` 会覆盖上游 CSP,
+	# 因此这里对 `.html/.htm` 显式重设 `sandbox allow-scripts; frame-ancestors 'none'`(docs/security.md §0 第 14 条),
+	# 保证即使直链打开也运行在 opaque origin,无法触碰主站 cookie / storage / DOM。
+	@notesAsset path_regexp ^/notes/[^/]+/[^/]+\.(?:webp|png|jpe?g|gif|html|htm|pptx)$
 	handle @notesAsset {
+		@notesHtml path_regexp ^/notes/[^/]+/[^/]+\.html?$
+		header @notesHtml {
+			defer
+			Content-Security-Policy "sandbox allow-scripts; frame-ancestors 'none'"
+		}
 		rewrite * /assets{path}
 		reverse_proxy api:4000
 	}

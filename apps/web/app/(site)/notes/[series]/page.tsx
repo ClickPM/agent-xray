@@ -6,6 +6,7 @@ import { GhostButton } from "@/components/ui";
 import { MobilePageBar } from "@/components/mobile/MobilePageBar";
 import { mono } from "@/lib/styles";
 import { relTime, tenThousand } from "@/lib/time";
+import { fmtBytes } from "@/lib/notes-media";
 
 // 内容随同步脚本变化,且 docker build 时后端不可达 —— 不允许构建期预渲染。
 // (原先的 generateStaticParams 依赖 demo-data 的固定 slug 列表,已随数据源一并移除。)
@@ -24,12 +25,23 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
   const pinned = data.chapters.find((c) => c.pinned);
   const rest = data.chapters.filter((c) => !c.pinned);
   const hasChapters = data.chapters.length > 0;
+  const attachments = data.attachments ?? [];
+  const hasAttachments = attachments.length > 0;
   // 画板 2b 的按钮指向**第 1 章**(不是置顶的 README 行),文案也照抄
   const firstChapter = rest[0];
 
-  const meta = hasChapters
-    ? `${data.chapterCount} 章 · 约 ${tenThousand(data.wordCount)} 万字 · 更新于 ${relTime(data.updatedAt, now)}`
-    : "";
+  const metaParts: string[] = [];
+  if (hasChapters) {
+    metaParts.push(`${data.chapterCount} 章`);
+    metaParts.push(`约 ${tenThousand(data.wordCount)} 万字`);
+  }
+  if (hasAttachments) {
+    metaParts.push(`${attachments.length} 个附件`);
+  }
+  if (data.updatedAt) {
+    metaParts.push(`更新于 ${relTime(data.updatedAt, now)}`);
+  }
+  const meta = metaParts.join(" · ");
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto" }} className="m-page">
@@ -92,7 +104,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
               </Link>
             ))}
           </div>
-        ) : (
+        ) : !hasAttachments ? (
           <div
             style={{
               marginTop: 26, border: "1px dashed var(--border)", borderRadius: 7,
@@ -100,6 +112,48 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
             }}
           >
             本系列章节整理中 — 内容管道接入后自动上线
+          </div>
+        ) : null}
+
+        {hasAttachments && (
+          <div style={{ marginTop: 26 }}>
+            <div style={{ ...mono(11, 600), color: "var(--text-dim)", letterSpacing: "0.04em", marginBottom: 8 }}>
+              附件与演示 · {attachments.length} 个文件
+            </div>
+            <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" }} className="m-list">
+              {attachments.map((att, i) => (
+                <Link
+                  key={att.name}
+                  href={`/notes/${series}/files/${encodeURIComponent(att.name)}`}
+                  className="chapter-row"
+                  style={{
+                    display: "flex", alignItems: "center", gap: 14, padding: "11px 16px",
+                    borderTop: i > 0 ? "1px solid var(--border)" : "none", cursor: "pointer",
+                    color: "var(--text)", textDecoration: "none",
+                  }}
+                >
+                  <span style={{ width: 52, flex: "none" }}>
+                    <span
+                      style={{
+                        ...mono(10, 600), color: "var(--text-muted)", background: "var(--bg-panel)",
+                        border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px",
+                      }}
+                    >
+                      {att.kind.toUpperCase()}
+                    </span>
+                  </span>
+                  <span style={{ fontSize: 14, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {att.title || att.name}
+                  </span>
+                  <span style={{ ...mono(11), color: "var(--text-dim)", flex: "none", fontVariantNumeric: "tabular-nums" }}>
+                    {fmtBytes(att.byteSize)}
+                  </span>
+                  <span style={{ fontSize: 11, color: "var(--text-dim)", flex: "none", fontVariantNumeric: "tabular-nums" }} className="m-hide-narrow">
+                    {relTime(att.updatedAt, now)}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>

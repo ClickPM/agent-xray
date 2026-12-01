@@ -206,3 +206,49 @@ export async function getAsset(seriesSlug: string, name: string): Promise<AssetR
     bytes: Buffer.isBuffer(row.bytes) ? row.bytes : Buffer.from(row.bytes),
   };
 }
+
+// ───────────────────── 可预览文档附件(R-NOTES-RICH: HTML / PPTX)─────────────────────
+
+export interface DocumentAssetRow {
+  name: string;
+  title: string;
+  contentType: string;
+  byteSize: number;
+  /** epoch ms */
+  updatedAt: number;
+}
+
+/** 系列下的可在线预览文档附件(仅 HTML / PPTX,不含正文配图);不拉取 bytes 列 */
+export async function listDocumentAssets(seriesSlug: string): Promise<DocumentAssetRow[]> {
+  return db.rawQueryAll<DocumentAssetRow>(
+    `SELECT name, title, content_type AS "contentType", byte_size AS "byteSize",
+            ${ms("updated_at", "updatedAt")}
+       FROM notes_assets
+      WHERE series_slug = $1
+        AND content_type IN (
+          'text/html',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        )
+      ORDER BY created_at ASC, name ASC`,
+    seriesSlug,
+  );
+}
+
+/** 单个可在线预览文档附件元信息;不存在或属于配图时回 null */
+export async function getDocumentAssetMeta(
+  seriesSlug: string,
+  name: string,
+): Promise<DocumentAssetRow | null> {
+  return db.rawQueryRow<DocumentAssetRow>(
+    `SELECT name, title, content_type AS "contentType", byte_size AS "byteSize",
+            ${ms("updated_at", "updatedAt")}
+       FROM notes_assets
+      WHERE series_slug = $1 AND name = $2
+        AND content_type IN (
+          'text/html',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        )`,
+    seriesSlug,
+    name,
+  );
+}

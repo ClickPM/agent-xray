@@ -65,6 +65,18 @@
     帧 `referrerpolicy="no-referrer"`、无 `allow` 属性;`srcdoc` 由父页拼装(doctype + charset + CSP + 基础样式 + 清洗后的 body),模型片段里的 `</body>` 逃逸无效(整段都在 sandbox 内);
     帧内唯一交互是 `<details>`,任何东西都触发不了第 12 条的发送。**不做**:`allow-scripts`(C 档,另裁定)、postMessage、帧内链接 / 图片、运行期开关(关 = 发版,只停产出)。
     回放 = 实时:围栏随 `content` 落库,服务端不碰
+14. **Notes 富内容渲染与上传文件在线预览(HTML / PPTX / Mermaid)**(R-NOTES-RICH 补,2026-12-01 所有者裁定;任务卡 `rounds/round-notes-rich/round-notes-rich.md`)——
+    Notes 区允许所有者经 MCP 管理面(`notes_asset_put`)上传 `.html` / `.htm`(≤ 4 MiB)与 `.pptx`(≤ 20 MiB)文件并提供在线预览,同时在文章正文中渲染 ` ```mermaid ` 图表。
+    与第 13 条(`xray-html`)不同,这里的来源是**所有者经鉴权 MCP 上传的内容**(非访客/模型输入),但若直接在站点同源下执行 HTML 脚本仍会构成同源 Stored XSS(可盗取访客 cookie、读 `localStorage`、代发 `/api/agent/*` 请求)。**兜底按三种格式分治**:
+    ① **HTML(交互沙箱,永不给 `allow-same-origin`)**:
+    - 在线预览(`components/notes/HtmlPreview.tsx`)通过同源 `fetch` 拉取正文后塞进 `<iframe sandbox="allow-scripts" srcDoc={...} referrerPolicy="no-referrer">` —— 允许 JS 交互演示 / 图表正常运行,同时强制落入唯一 opaque origin(`null`),无法读取站点 cookie / storage / 父页 DOM,也无法发起带凭据的同源请求;**永不**给 `allow-same-origin`。全站 `deploy/Caddyfile` 的 `X-Frame-Options: DENY` 与 `frame-ancestors 'none'` 一字不放松。
+    - 直链访问(`/notes/<series>/<file>.html`)在 API(`apps/api/notes/assets.ts`)与生产反代(`deploy/Caddyfile` `@notesHtml`)**双处**强制下发 `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'` 与 `X-Content-Type-Options: nosniff`,即使访客在新标签直接打开该 URL 同样被浏览器锁在 opaque origin 内,不共享主站源权限;支持 `?download=1` 触发 `Content-Disposition: attachment` 下载。
+    - 上传期(`apps/api/shared/notes-asset.ts`)拒绝含 NUL 字节或常见二进制魔数头的伪装 HTML;SVG 仍继续禁止(不在白名单内)。
+    ② **PPTX(结构校验 + 纯前端无脚本安全渲染)**:
+    - 上传期校验 ZIP 魔数(`PK\x03\x04`)、以 `fflate` 验证其为合法 ZIP 且必含 `[Content_Types].xml` 与 `ppt/presentation.xml`(拒绝伪装文件)、限制条目数(≤ 2000)与解压后总字节数(≤ 100 MiB)防解压炸弹。
+    - 前端预览(`components/notes/PptxPreview.tsx`)动态加载自托管 `pptxtojson` 在浏览器解析,所有文本富格式经纯函数白名单解析器(`apps/web/lib/pptx-sanitize.ts`)转为 React 元素渲染,**严禁 `dangerouslySetInnerHTML`**;图片 `src` 仅放行 `data:image/`(拦截外链与 `javascript:`),视频/音频跳过不加载。
+    ③ **Mermaid(严格模式 + 仅 Notes 开启)**:
+    - 仅 Notes 章节页开启 `<Markdown mermaid />`,动态加载自托管 `mermaid`(不连外域 CDN),强制 `securityLevel: "strict"`(禁用交互脚本与事件回调),渲染出的 SVG 在挂载前通过 `DOMParser` 二次剥离 `<script>` 与 `on*` 属性;语法错误直接回落普通代码块。
 
 ## 1. 沙箱化工具执行环境(四层)
 

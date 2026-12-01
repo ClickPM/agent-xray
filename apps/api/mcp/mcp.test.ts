@@ -1083,3 +1083,143 @@ describe("site_tab_set 的入参 schema(R-TABS)", () => {
     }
   });
 });
+
+describe("R-NOTES-RICH: HTML / PPTX 附件上传与工具总数(51)", () => {
+  interface RegisteredTool {
+    name: string;
+    config: { inputSchema?: Record<string, z.ZodType> };
+    handler: (args: Record<string, unknown>) => Promise<{
+      content: { type: "text"; text: string }[];
+      isError?: boolean;
+    }>;
+  }
+
+  const tools: RegisteredTool[] = [];
+  const fakeServer = {
+    registerTool(
+      name: string,
+      config: RegisteredTool["config"],
+      handler: RegisteredTool["handler"],
+    ) {
+      tools.push({ name, config, handler });
+    },
+  };
+  registerTools(fakeServer as never, {});
+
+  it("MCP 工具总数保持 51 个(与 docs/mcp.md 强一致,规则 13)", () => {
+    expect(tools.length).toBe(51);
+  });
+
+  it("notes_asset_put 支持 HTML 与 PPTX + 可选 title,且拒绝 SVG 与伪装文件", async () => {
+    const PPTX_MIME =
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    const putTool = tools.find((t) => t.name === "notes_asset_put")!;
+    const listTool = tools.find((t) => t.name === "notes_assets_list")!;
+    const schema = z.object(putTool.config.inputSchema!);
+
+    // SVG 依然被 schema 拒绝
+    expect(
+      schema.safeParse({
+        seriesSlug: "ser",
+        name: "bad.svg",
+        contentType: "image/svg+xml",
+        dataBase64: Buffer.from("<svg/>").toString("base64"),
+      }).success,
+    ).toBe(false);
+
+    // 准备系列
+    await db.exec`DELETE FROM notes_assets`;
+    await db.exec`DELETE FROM notes_chapters`;
+    await db.exec`DELETE FROM notes_series`;
+    await db.exec`DELETE FROM notes_categories`;
+    await store.upsertCategory({ slug: "cat", name: "分类", dot: "#2563eb", sortOrder: 1 });
+    await store.upsertSeries({
+      slug: "ser",
+      categorySlug: "cat",
+      name: "系列",
+      description: "",
+      sortOrder: 1,
+    });
+
+    // 1) 上传合法 HTML(含 title)
+    const htmlRes = await putTool.handler(
+      schema.parse({
+        seriesSlug: "ser",
+        name: "demo.html",
+        title: "交互演示",
+        contentType: "text/html",
+        dataBase64: Buffer.from("<!doctype html><h1>Hello</h1>", "utf8").toString("base64"),
+      }),
+    );
+    expect(htmlRes.isError).toBeUndefined();
+    const htmlPayload = JSON.parse(htmlRes.content[0].text);
+    expect(htmlPayload).toMatchObject({
+      created: true,
+      title: "交互演示",
+      url: "/notes/ser/demo.html",
+      previewUrl: "/notes/ser/files/demo.html",
+    });
+
+    // 2) 拒绝二进制伪装成 HTML
+    const fakeHtmlRes = await putTool.handler(
+      schema.parse({
+        seriesSlug: "ser",
+        name: "fake.html",
+        contentType: "text/html",
+        dataBase64: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString("base64"),
+      }),
+    );
+    expect(fakeHtmlRes.isError).toBe(true);
+
+    // 3) 上传合法最小 PPTX
+    const { zipSync, strToU8 } = await import("fflate");
+    const pptxBytes = Buffer.from(
+      zipSync({
+        "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types/>'),
+        "ppt/presentation.xml": strToU8('<?xml version="1.0"?><p:presentation/>'),
+      }),
+    );
+    const pptxRes = await putTool.handler(
+      schema.parse({
+        seriesSlug: "ser",
+        name: "arch.pptx",
+        title: "架构演进",
+        contentType: PPTX_MIME,
+        dataBase64: pptxBytes.toString("base64"),
+      }),
+    );
+    expect(pptxRes.isError).toBeUndefined();
+    const pptxPayload = JSON.parse(pptxRes.content[0].text);
+    expect(pptxPayload).toMatchObject({
+      created: true,
+      title: "架构演进",
+      url: "/notes/ser/arch.pptx",
+      previewUrl: "/notes/ser/files/arch.pptx",
+    });
+
+    // 4) 拒绝非 PresentationML 的普通 ZIP 伪装成 .pptx
+    const fakePptx = Buffer.from(zipSync({ "readme.txt": strToU8("not pptx") }));
+    const fakePptxRes = await putTool.handler(
+      schema.parse({
+        seriesSlug: "ser",
+        name: "bad.pptx",
+        contentType: PPTX_MIME,
+        dataBase64: fakePptx.toString("base64"),
+      }),
+    );
+    expect(fakePptxRes.isError).toBe(true);
+
+    // 5) notes_assets_list 返回 title 与 previewUrl
+    const listRes = await listTool.handler({ seriesSlug: "ser" });
+    const items = JSON.parse(listRes.content[0].text);
+    expect(items.length).toBe(2);
+    expect(items.find((x: { name: string }) => x.name === "demo.html")).toMatchObject({
+      title: "交互演示",
+      previewUrl: "/notes/ser/files/demo.html",
+    });
+    expect(items.find((x: { name: string }) => x.name === "arch.pptx")).toMatchObject({
+      title: "架构演进",
+      previewUrl: "/notes/ser/files/arch.pptx",
+    });
+  });
+});
