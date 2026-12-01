@@ -2,7 +2,7 @@
 
 <!-- 保存为 rounds/round-notes-rich/round-notes-rich.md;该轮其他管理产出放同一目录。 -->
 
-> 状态:已完成(分支 `round-notes-rich`,待独立审查与合并 `main`)
+> 状态:已合并 `main`(待发版)
 > 所有者原话(2026-12-01):
 > 1. 「支持文章中的 mermaid 渲染，并且优化大型 mermaid 在有限高度，宽度下的表现，支持横向和纵向滚动。」
 > 2. 「支持 notes 区上传 html，pptx 文件，支持在线预览。」
