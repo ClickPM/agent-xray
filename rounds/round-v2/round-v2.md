@@ -69,13 +69,12 @@
 
 ## 代码审查
 
-<!-- 完成后回填。审查路由见 CLAUDE.md「开发模式」与 docs/review-workflow.md:
-     独立审查 = cursor CLI + grok 4.6 high(2026-09-10 起;codex 限流暂停),硬失败才降级 /code-review。 -->
-
-- 审查方式:待运行
-- 审查器与模型:cursor CLI `cursor-grok-4.6-high`
-- findings 处理:待回填
-- 结论:待回填
+- **审查方式与降级原因**:尝试运行 `powershell -File .claude\cursor-review.ps1 -Note "R-V2 前端整体换肤,规则 7 授权例外"` **硬失败**(报错:`找不到 cursor-agent(期望 %LOCALAPPDATA%/cursor-agent/cursor-agent.cmd 或 PATH 上);先装 Cursor CLI 并 cursor-agent login`),按 `CLAUDE.md` 降级为 `verifier` 逐文件独立审查(基线 `1921411`,范围 `main...HEAD` 全量 86 文件)。
+- **审查器与模型**:`verifier` 逐文件审查(因 `cursor-agent` 未安装硬失败降级)
+- **第 1 轮 findings(`findings: 2`,high 0 / P2 1 / P3 1)**:
+  1. `[P2]` `apps/web/components/XrayHtml.tsx:66`:`parseTheme` 仅剥离 `theme.mono` 中的 `var(...)`,未同步剥离 `--font-ui` 中的 `var(--font-geist-sans)`,导致 `srcdoc` 独立文档 `var(--xh-sans)` 计算值无效(IACVT)回落默认字体。→ **已交 `@runtime` 整改**。
+  2. `[P3]` `apps/web/components/notes/NotesIndex.tsx:686`:底部「最新」条查封面未传 `categorySlug`,表外新系列一律回落 `pm` 图族。→ **已交 `@content` 整改**。
+- **结论**:第 1 轮 high 级为 0,待 `@runtime` 整改 P2 后复核收口。
 
 ## 失败处理
 
