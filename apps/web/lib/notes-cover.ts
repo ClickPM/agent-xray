@@ -1,60 +1,43 @@
 /**
- * Notes 首页封面图映射、确定性回落与图文块形态判定（R-V2 画板 2a / 4k · DS 02 / DS 03）。
+ * Notes 首页封面图映射、确定性回落与图文块形态判定（R-V2 / R-V2-PERF）。
  *
- * 15 张生成式封面位于 `apps/web/public/covers/*.webp`（由 design/assets 转换而来，
- * 不改后端、不新增数据字段）。
+ * 封面资产清单由 `apps/web/scripts/generate-covers.mjs` 生成于 `covers.generated.ts`。
  */
 
-export const HERO_COVER = "/covers/hero.webp";
-export const PANEL_COVER = "/covers/panel.webp";
+import {
+  COVERS,
+  HERO_COVER_IMG,
+  type GeneratedCoverEntry,
+  type GeneratedHeroCover,
+} from "./covers.generated";
 
-/** 四个栏目对应的生成式图族（DS 03 §06） */
-export const COVER_FAMILIES: Record<string, readonly string[]> = {
-  pm: ["/covers/pm-1.webp", "/covers/pm-2.webp", "/covers/pm-3.webp"],
-  "deep-dive": [
-    "/covers/dd-1.webp",
-    "/covers/dd-2.webp",
-    "/covers/dd-3.webp",
-    "/covers/dd-4.webp",
-    "/covers/dd-5.webp",
-  ],
-  engineering: ["/covers/eng-1.webp", "/covers/eng-2.webp", "/covers/eng-3.webp"],
-  frontier: ["/covers/ft-1.webp", "/covers/ft-2.webp"],
-};
+export { COVERS, HERO_COVER_IMG, type GeneratedCoverEntry, type GeneratedHeroCover };
 
-/** 已知系列的 slug → 封面图精确映射（对应 v2-Workbench 2a / v2-Mobile 4k 的 renderVals） */
-export const SERIES_COVER_BY_SLUG: Record<string, string> = {
-  "agent-basics": "/covers/pm-1.webp",
-  "ai-native-swe": "/covers/pm-2.webp",
-  sharing: "/covers/pm-3.webp",
-  "claude-code-harness": "/covers/dd-1.webp",
-  "codex-harness": "/covers/dd-2.webp",
-  "deepseek-harness": "/covers/dd-3.webp",
-  pi: "/covers/dd-4.webp",
-  "harness-engineering": "/covers/dd-5.webp",
-  "rust-bible": "/covers/eng-1.webp",
-  "typescript-deep": "/covers/eng-2.webp",
-  encore: "/covers/eng-3.webp",
-  "ai-blog-archive": "/covers/ft-1.webp",
-  "ai-blog-index": "/covers/ft-2.webp",
-};
+export interface SeriesCover {
+  readonly src: string;
+  readonly thumb: string;
+  readonly width: number;
+  readonly height: number;
+}
 
-/** 已知系列的名称 → 封面图回落表（防止库内 slug 与早期约定略有差异时回落失准） */
-export const SERIES_COVER_BY_NAME: Record<string, string> = {
-  "Agent 基础知识": "/covers/pm-1.webp",
-  "AI native 软件工程教程": "/covers/pm-2.webp",
-  内容分享: "/covers/pm-3.webp",
-  "Claude Code Harness": "/covers/dd-1.webp",
-  "Codex Harness": "/covers/dd-2.webp",
-  "DeepSeek Harness": "/covers/dd-3.webp",
-  Pi: "/covers/dd-4.webp",
-  "Harness Engineering": "/covers/dd-5.webp",
-  "Rust 语言圣经": "/covers/eng-1.webp",
-  "TypeScript 深度教程": "/covers/eng-2.webp",
-  Encore: "/covers/eng-3.webp",
-  大厂技术博客档案: "/covers/ft-1.webp",
-  "AI 技术博客索引": "/covers/ft-2.webp",
-};
+const ALL_COVERS: readonly GeneratedCoverEntry[] = Object.values(COVERS);
+
+const COVERS_BY_CATEGORY: Record<string, GeneratedCoverEntry[]> = (() => {
+  const byCategory: Record<string, GeneratedCoverEntry[]> = {};
+  for (const entry of ALL_COVERS) {
+    (byCategory[entry.category] ??= []).push(entry);
+  }
+  return byCategory;
+})();
+
+function toSeriesCover(entry: GeneratedCoverEntry): SeriesCover {
+  return {
+    src: entry.src,
+    thumb: entry.thumb,
+    width: entry.width,
+    height: entry.height,
+  };
+}
 
 /** 稳定 FNV-1a 32 位哈希，保证任意新系列在不同进程/运行时下永远映射到同一张图 */
 export function stableHash(input: string): number {
@@ -67,26 +50,31 @@ export function stableHash(input: string): number {
 }
 
 /**
- * 解析系列封面路径：
- * 1. 先按 slug 查精确表；
- * 2. 再按系列名查精确表；
- * 3. 表里没有的新系列：由栏目决定图族（未知栏目回落 pm 粒子波带），由 slug（无 slug 则名）的稳定哈希决定同族第几张。
+ * 解析系列封面路径与尺寸：
+ * 1. 先按 slug 精确匹配 `COVERS`；
+ * 2. 未命中的新系列，按所属栏目封面池用 `stableHash(slug || name)` 确定性选取；
+ * 3. 若栏目也不在已知封面池内，则从全部封面池中用 `stableHash(slug || name)` 选取。
  */
 export function getSeriesCover(opts: {
   slug?: string;
   name?: string;
   categorySlug?: string;
-}): string {
+}): SeriesCover {
   const slug = opts.slug?.trim() ?? "";
   const name = opts.name?.trim() ?? "";
-  if (slug && SERIES_COVER_BY_SLUG[slug]) return SERIES_COVER_BY_SLUG[slug];
-  if (name && SERIES_COVER_BY_NAME[name]) return SERIES_COVER_BY_NAME[name];
+  if (slug && Object.prototype.hasOwnProperty.call(COVERS, slug)) {
+    return toSeriesCover(COVERS[slug]);
+  }
 
-  const family =
-    (opts.categorySlug && COVER_FAMILIES[opts.categorySlug]) || COVER_FAMILIES.pm;
+  const cat = opts.categorySlug?.trim() ?? "";
+  const pool =
+    cat && Object.prototype.hasOwnProperty.call(COVERS_BY_CATEGORY, cat)
+      ? COVERS_BY_CATEGORY[cat]
+      : ALL_COVERS;
+
   const seed = slug || name;
-  if (!seed) return family[0];
-  return family[stableHash(seed) % family.length];
+  if (!seed) return toSeriesCover(pool[0]);
+  return toSeriesCover(pool[stableHash(seed) % pool.length]);
 }
 
 export type SeriesCardVariant = "featured" | "dark" | "horizontal" | "standard";

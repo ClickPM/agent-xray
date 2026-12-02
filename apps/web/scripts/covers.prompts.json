@@ -1,0 +1,141 @@
+{
+  "model": "gpt-image-2.6",
+  "size": "1536x1024",
+  "sharedStyle": "Abstract procedural generative technical illustration in the style of spacexsi.com, vector-sharp geometric precision, crisp procedural dot-matrix patterns and razor-thin 1px architectural hairlines, flat unshaded solid background with zero background gradient and zero vignette, clean empty negative space in the bottom-left third of the frame, high-contrast minimalist Swiss technical aesthetic. Strictly NO text, NO letters, NO numbers, NO words, NO labels, NO typography, NO logos, NO icons, NO people, NO characters, NO photorealism, NO 3D plastic shading, NO shadows, NO rounded frames, NO emojis.",
+  "categories": {
+    "pm": {
+      "label": "产品经理",
+      "style": "Light flat solid #F4F5F6 paper background. Generative family: sweeping procedural particle-dot wave ribbons composed of evenly spaced vertical micro-dot columns and crisp 1px hairlines. Accent color strictly cobalt blue #0055FF with delicate lavender #8B5CF6 highlights on wave crests."
+    },
+    "deep-dive": {
+      "label": "源码拆解",
+      "style": "Light flat solid #FFFFFF pure white background. Generative family: crisp isometric 1px black #111111 wireframe architectural blocks with subtle pale gray #F4F5F6 structural faces and sparse micro-dots, highlighting exactly one or two focal faces or blocks in flat solid emerald green #16A34A (with optional tiny #0055FF anchor dot). Clean technical blueprint feel."
+    },
+    "engineering": {
+      "label": "代码工程",
+      "style": "MUST use a dark flat solid #0A1626 deep midnight navy background (zero gradient). Generative family: perspective 3D dot-matrix terrain and topological heightfields made of crisp luminous dots in muted cool slate #64748B transitioning to bright amber #E7B008 at elevated peaks and ridges, with minimal subtle #0055FF base-plane reference dots. Keep the bottom-left third pure dark #0A1626 negative space."
+    },
+    "frontier": {
+      "label": "AI 前沿",
+      "style": "Dark flat solid #0A1626 deep midnight navy background (zero gradient). Generative family: fine 1px concentric elliptical orbits, orbital contour lines, and sparse precision stardust dots in muted cool slate #475569, anchored by crisp dusk purple #6C28D9 focal nodes and subtle lavender #8B5CF6 highlights."
+    },
+    "usage-notes": {
+      "label": "使用心得",
+      "style": "Light flat solid #F4F5F6 paper background. Generative family: precision oscilloscope signal grid and stepped waveform routing traces built from 1px #D1D5DB structural grid lines, crisp #111111 trace hairlines, bright safety orange #F97316 active signal nodes and pulse segments, and a tiny #0055FF reference dot."
+    },
+    "hero": {
+      "label": "Notes 头图",
+      "style": "Light flat solid #F4F5F6 paper background (zero gradient). Ultra-wide horizontal ribbon composition positioned strictly inside the vertical center 28% band of the canvas (from 36% to 64% height), leaving the top 36% and bottom 36% completely empty flat #F4F5F6 background so a 5:1 center crop captures the full horizontal artwork cleanly. Combine ultra-fine procedural dot-matrix wave streams and razor-thin 1px geometric hairlines spanning left to right, with delicate accents in cobalt #0055FF, emerald #16A34A, amber #E7B008, dusk purple #6C28D9, and orange #F97316."
+    }
+  },
+  "items": [
+    {
+      "slug": "agent-basics",
+      "category": "pm",
+      "kind": "series",
+      "motif": "Ascending learning roadmap: five tiered diagonal particle-dot wave ribbons stepping upward from center-left toward upper-right like calibrated elevation terraces, linked by fine 1px vertical index ticks and cobalt #0055FF crest highlights."
+    },
+    {
+      "slug": "ai-native-engineering",
+      "category": "pm",
+      "kind": "series",
+      "motif": "Eight-day production cadence: eight synchronized vertical pulse pillars of fine dot-matrix wave bands marching from mid-left to upper-right in rhythmic harmonic amplitude, joined by a single 1px cobalt #0055FF datum hairline."
+    },
+    {
+      "slug": "content-sharing",
+      "category": "pm",
+      "kind": "series",
+      "motif": "Four-harness synthesis: four distinct parallel particle-dot wave streams entering from upper-left and mid-right, braiding smoothly into a dense crystalline convergence node in the upper-right quadrant with lavender #8B5CF6 and cobalt #0055FF wave interference."
+    },
+    {
+      "slug": "thariq-column",
+      "category": "pm",
+      "kind": "series",
+      "motif": "Long-form engineering dispatch: wide, calm horizontal ribbon waveforms composed of ultra-fine vertical micro-dot columns arranged in clean editorial bands across the upper-right half, punctuated by subtle 1px cobalt #0055FF margin ticks."
+    },
+    {
+      "slug": "claude-code-harness-in-action",
+      "category": "pm",
+      "kind": "series",
+      "motif": "Four-layer harness architecture: four cleanly separated horizontal strata of glowing cobalt #0055FF and lavender #8B5CF6 particle-dot planes stacked in gentle isometric tilt in the upper-right, pierced by vertical 1px execution conduits."
+    },
+    {
+      "slug": "claude-code-harness",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "Reverse-engineered context budget vault: an isometric wireframe cube cluster whose outer 1px shell panels hinge outward to reveal tightly partitioned inner budget chambers, with one solid emerald green #16A34A inner core prism."
+    },
+    {
+      "slug": "codex-harness",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "102-crate monolith and four sandboxes: a dense, tightly interlocking isometric lattice of dozens of tiny 1px wireframe micro-cubes forming a stepped fortress on the upper-right, bordered by four separated isometric sandbox frames and one emerald #16A34A arbiter block."
+    },
+    {
+      "slug": "deepseek-harness",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "Plugin seam and four-layer defense: a wide flat isometric wireframe baseplate with modular plug-in cube modules hovering just above precision seam slots, enclosed by four nested 1px isometric perimeter walls and one emerald #16A34A keystone tile."
+    },
+    {
+      "slug": "pi",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "Minimalist event-driven kernel: a single ultra-clean isometric wireframe cube floating in generous white space on the upper-center-right, emitting crisp 1px isometric branching fork-tree lines and a single small emerald green #16A34A event-node cube."
+    },
+    {
+      "slug": "harness-engineering",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "Comparative four-philosophy study: four distinct minimalist isometric wireframe structural archetypes (tower, bridge, lattice, ring-prism) aligned along a single crisp 1px horizontal comparison axis in the upper-right, one facet highlighted in emerald green #16A34A."
+    },
+    {
+      "slug": "zed-agent",
+      "category": "deep-dive",
+      "kind": "series",
+      "motif": "Protocol-centric dual-agent shell: two symmetric isometric wireframe towers bridged across a crisp horizontal protocol plane, encased inside three concentric razor-thin isometric sandbox boundaries with a solid emerald #16A34A bridge block."
+    },
+    {
+      "slug": "rust-deep-dive",
+      "category": "engineering",
+      "kind": "series",
+      "motif": "Ownership and concurrency rings: an array of interlocking perspective dot-matrix torus rings and terraced memory-ownership ridges sweeping across the upper-right of the dark #0A1626 canvas, crests glowing in amber #E7B008 dots."
+    },
+    {
+      "slug": "typescript-deep-dive",
+      "category": "engineering",
+      "kind": "series",
+      "motif": "Type-system lattice and inference: stepped geometric perspective dot-matrix terraces and intersecting structural type planes rising cleanly toward an amber #E7B008 illuminated apex in the upper-right, with fine 1px projection grid lines."
+    },
+    {
+      "slug": "encore",
+      "category": "engineering",
+      "kind": "series",
+      "motif": "Declarative infrastructure topology: an undulating perspective dot-matrix plateau in the upper-right with vertical 1px hairline service risers ascending from grid nodes to crisp amber #E7B008 dot clusters at the top layer."
+    },
+    {
+      "slug": "big-tech-blog-archive",
+      "category": "frontier",
+      "kind": "series",
+      "motif": "Stacked archive matrix: layered translucent 1px wireframe archive cards arranged in clean isometric depth inside tilted concentric orbital rings on the upper-right, anchored by a crisp dusk purple #6C28D9 focal sphere."
+    },
+    {
+      "slug": "ai-blog-index",
+      "category": "frontier",
+      "kind": "series",
+      "motif": "Incremental chronological index dial: fine concentric circular and elliptical contour tracks intersected by crisp radial index tick-marks and evenly spaced dot clusters along orbital arcs, centered upper-right with a dusk purple #6C28D9 core dot."
+    },
+    {
+      "slug": "grok-bot",
+      "category": "usage-notes",
+      "kind": "series",
+      "motif": "Signal routing matrix: a clean 1px technical grid in the upper-right carrying crisp orthogonal stepped signal waveforms switching between parallel channel buses, marked by vivid orange #F97316 square signal pulses and a tiny #0055FF reference dot."
+    },
+    {
+      "slug": "hero",
+      "category": "hero",
+      "kind": "hero",
+      "motif": "A continuous horizontal generative spectrum spanning edge-to-edge across the exact vertical center band: sweeping fine dot-matrix wave filaments intertwined with delicate 1px geometric orbit arcs, tiny isometric wire ticks, and stepped signal pulses, softly echoing all five technical accents (#0055FF, #16A34A, #E7B008, #6C28D9, #F97316) on clean #F4F5F6 paper, keeping the bottom-left and bottom-right corners of the band calm and airy."
+    }
+  ]
+}

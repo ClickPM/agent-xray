@@ -7,7 +7,7 @@ import { RssModal, type RssCat } from "@/components/notes/RssModal";
 import { MobilePageBar, MobileBarButton } from "@/components/mobile/MobilePageBar";
 import { MobileRssSheet } from "@/components/mobile/MobileRssSheet";
 import {
-  HERO_COVER,
+  HERO_COVER_IMG,
   getSeriesCover,
   seriesCardVariant,
   splitSeriesMeta,
@@ -88,6 +88,10 @@ function RedTickRule({ marginTop }: { marginTop: number }) {
     </div>
   );
 }
+
+// 窄屏下 .m-hide-narrow 为 display:none;用于阻止无 loading="lazy" 的桌面首屏图在移动端被 preload scanner 提前拉取
+const MOBILE_SKIP_SRC =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 export function NotesIndex({
   categories,
@@ -176,18 +180,25 @@ export function NotesIndex({
               background: "#000000",
             }}
           >
-            <img
-              src={HERO_COVER}
-              alt=""
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                display: "block",
-              }}
-            />
+            <picture style={{ display: "contents" }}>
+              <source media="(max-width: 768px)" srcSet={MOBILE_SKIP_SRC} />
+              <img
+                src={HERO_COVER_IMG.src}
+                alt=""
+                width={HERO_COVER_IMG.width}
+                height={HERO_COVER_IMG.height}
+                decoding="async"
+                fetchPriority="high"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+            </picture>
 
             {/* 左下高亮句(真实计数) */}
             <div
@@ -290,7 +301,8 @@ export function NotesIndex({
           </div>
 
           {/* 栏目 × 系列图文块 */}
-          {categories.map((cat) => {
+          {categories.map((cat, catIdx) => {
+            const isFirstCategory = catIdx === 0;
             const cols =
               cat.cards.length === 2 &&
               cat.cards.every((_, i) => seriesCardVariant(cat.slug, i, cat.cards.length) === "horizontal")
@@ -366,12 +378,19 @@ export function NotesIndex({
                             color: "inherit",
                           }}
                         >
-                          <div style={{ position: "relative", borderRight: "1px solid var(--border)", overflow: "hidden", background: "#0b1220" }}>
-                            <img
-                              src={cover}
-                              alt=""
-                              style={{ display: "block", width: "100%", height: "100%", minHeight: 300, objectFit: "cover" }}
-                            />
+                          <div style={{ position: "relative", minHeight: 300, borderRight: "1px solid var(--border)", overflow: "hidden", background: "#0b1220" }}>
+                            <picture style={{ display: "contents" }}>
+                              {isFirstCategory && <source media="(max-width: 768px)" srcSet={MOBILE_SKIP_SRC} />}
+                              <img
+                                src={cover.src}
+                                alt=""
+                                width={cover.width}
+                                height={cover.height}
+                                decoding="async"
+                                loading={isFirstCategory ? undefined : "lazy"}
+                                style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            </picture>
                             <span
                               style={{
                                 position: "absolute",
@@ -455,11 +474,18 @@ export function NotesIndex({
                           }}
                         >
                           <div style={{ position: "relative", background: "#000000" }}>
-                            <img
-                              src={cover}
-                              alt=""
-                              style={{ display: "block", width: "100%", aspectRatio: "16 / 9", objectFit: "cover" }}
-                            />
+                            <picture style={{ display: "contents" }}>
+                              {isFirstCategory && <source media="(max-width: 768px)" srcSet={MOBILE_SKIP_SRC} />}
+                              <img
+                                src={cover.src}
+                                alt=""
+                                width={cover.width}
+                                height={cover.height}
+                                decoding="async"
+                                loading={isFirstCategory ? undefined : "lazy"}
+                                style={{ display: "block", width: "100%", height: "auto", aspectRatio: "16 / 9", objectFit: "cover" }}
+                              />
+                            </picture>
                             <span
                               style={{
                                 position: "absolute",
@@ -527,18 +553,20 @@ export function NotesIndex({
                             color: "inherit",
                           }}
                         >
-                          <img
-                            src={cover}
-                            alt=""
-                            style={{
-                              display: "block",
-                              width: "100%",
-                              height: "100%",
-                              minHeight: 200,
-                              objectFit: "cover",
-                              borderRight: "1px solid var(--border)",
-                            }}
-                          />
+                          <div style={{ position: "relative", minHeight: 200, borderRight: "1px solid var(--border)", overflow: "hidden", background: "#0b1220" }}>
+                            <picture style={{ display: "contents" }}>
+                              {isFirstCategory && <source media="(max-width: 768px)" srcSet={MOBILE_SKIP_SRC} />}
+                              <img
+                                src={cover.src}
+                                alt=""
+                                width={cover.width}
+                                height={cover.height}
+                                decoding="async"
+                                loading={isFirstCategory ? undefined : "lazy"}
+                                style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            </picture>
+                          </div>
                           <div style={{ display: "flex", flexDirection: "column", padding: 20, minWidth: 0 }}>
                             <span
                               style={{
@@ -592,17 +620,25 @@ export function NotesIndex({
                           minWidth: 0,
                         }}
                       >
-                        <img
-                          src={cover}
-                          alt=""
-                          style={{
-                            display: "block",
-                            width: "100%",
-                            aspectRatio: "16 / 9",
-                            objectFit: "cover",
-                            borderBottom: "1px solid var(--border)",
-                          }}
-                        />
+                        <picture style={{ display: "contents" }}>
+                          {isFirstCategory && <source media="(max-width: 768px)" srcSet={MOBILE_SKIP_SRC} />}
+                          <img
+                            src={cover.src}
+                            alt=""
+                            width={cover.width}
+                            height={cover.height}
+                            decoding="async"
+                            loading={isFirstCategory ? undefined : "lazy"}
+                            style={{
+                              display: "block",
+                              width: "100%",
+                              height: "auto",
+                              aspectRatio: "16 / 9",
+                              objectFit: "cover",
+                              borderBottom: "1px solid var(--border)",
+                            }}
+                          />
+                        </picture>
                         <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 20px 18px" }}>
                           <span
                             style={{
@@ -676,6 +712,11 @@ export function NotesIndex({
               </div>
               {latest.map((item) => {
                 const info = seriesInfo.get(item.seriesSlug);
+                const latestCover = getSeriesCover({
+                  slug: item.seriesSlug,
+                  name: info?.name,
+                  categorySlug: info?.categorySlug,
+                });
                 return (
                   <Link
                     key={`${item.seriesSlug}/${item.chapterSlug}`}
@@ -691,13 +732,13 @@ export function NotesIndex({
                     }}
                   >
                     <img
-                      src={getSeriesCover({
-                        slug: item.seriesSlug,
-                        name: info?.name,
-                        categorySlug: info?.categorySlug,
-                      })}
-                    alt=""
-                    style={{
+                      src={latestCover.thumb}
+                      alt=""
+                      width={64}
+                      height={36}
+                      decoding="async"
+                      loading="lazy"
+                      style={{
                       width: 64,
                       height: 36,
                       objectFit: "cover",
@@ -760,7 +801,7 @@ export function NotesIndex({
             </div>
           </div>
 
-          {categories.map((cat) => {
+          {categories.map((cat, catIdx) => {
             const lead = cat.cards[0];
             const rest = cat.cards.slice(1);
             if (!lead) return null;
@@ -808,17 +849,25 @@ export function NotesIndex({
                       color: "inherit",
                     }}
                   >
-                    <img
-                      src={leadCover}
-                      alt=""
-                      style={{
-                        display: "block",
-                        width: "100%",
-                        aspectRatio: "16 / 9",
-                        objectFit: "cover",
-                        borderBottom: "1px solid var(--border)",
-                      }}
-                    />
+                    <picture style={{ display: "contents" }}>
+                      {catIdx === 0 && <source media="(min-width: 769px)" srcSet={MOBILE_SKIP_SRC} />}
+                      <img
+                        src={leadCover.src}
+                        alt=""
+                        width={leadCover.width}
+                        height={leadCover.height}
+                        decoding="async"
+                        loading={catIdx === 0 ? undefined : "lazy"}
+                        style={{
+                          display: "block",
+                          width: "100%",
+                          height: "auto",
+                          aspectRatio: "16 / 9",
+                          objectFit: "cover",
+                          borderBottom: "1px solid var(--border)",
+                        }}
+                      />
+                    </picture>
                     <div style={{ display: "flex", flexDirection: "column", padding: "14px 16px 16px" }}>
                       <span
                         style={{
@@ -880,8 +929,12 @@ export function NotesIndex({
                         }}
                       >
                         <img
-                          src={cover}
+                          src={cover.thumb}
                           alt=""
+                          width={96}
+                          height={54}
+                          decoding="async"
+                          loading="lazy"
                           style={{
                             width: 96,
                             height: 54,

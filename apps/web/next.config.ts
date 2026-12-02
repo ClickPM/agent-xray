@@ -3,6 +3,20 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // 单机 Docker 部署用 standalone 输出(deploy/docker-compose.yml)
   output: "standalone",
+  // 封面文件名带内容 hash,可永久强缓存(R-V2-PERF)
+  async headers() {
+    return [
+      {
+        source: "/covers/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
   // 本地开发代理:/api/* → encore run :4000(strip /api,与 deploy/Caddyfile 的
   // uri strip_prefix 同语义)。生产由 Caddy 在前面截走 /api,这里仅 dev 生效。
   async rewrites() {

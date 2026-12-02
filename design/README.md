@@ -41,7 +41,7 @@
 | 路径 | 角色 |
 |---|---|
 | `_runtime/` | Claude Design 导出运行时(`react.js`、`react-dom.js`、`support.js`)。所有 13 份 `.dc.html` 已改为通过 `./_runtime/*` 本地引用,替代原根目录 `support.js`(原 `design/support.js` 已删除);仅本地预览时需要,主站实现不依赖它 |
-| `assets/` | 15 张生成式点阵 / 线框 / 轨道封面与头图 PNG(用于 DS 01–03、Workbench `2a`、Mobile `4k` 与 Prototype) |
+| `assets/` | 15 张生成式点阵 / 线框 / 轨道封面与头图 PNG(用于 DS 01–03、Workbench `2a`、Mobile `4k` 与 Prototype)。**注(2026-12-02 R-V2-PERF)**:生产封面已按所有者裁定用 `gpt-image-2.6` 按系列重做,`design/assets/` 里的 PNG 只作风格参考 |
 
 > **v1 历史画板增删记录(2026-08-28 – 2026-09-10 留档;v1 原稿完整存档于 git `fc18a63`)**:
 > _(以下记录的是 v1 阶段历次扩充画板时的产品裁定与几何/交互细节;v2 沿用全部功能边界、编号与交互裁定,视觉 token 与 Notes 首页图文块按 DS 01–03 及 v2 画板覆盖)_
