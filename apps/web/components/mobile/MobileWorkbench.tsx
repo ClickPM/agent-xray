@@ -5,7 +5,7 @@ import { MobileIntroReplayButton } from "@/components/IntroBanner";
 import { MobileSessionDrawer } from "@/components/mobile/MobileSessionDrawer";
 import { Sheet, SegmentedControl, type Detent } from "@/components/mobile/Sheet";
 import { relativeTime, type SessionSummary, type SessionUsage } from "@/lib/agent-api";
-import { useKeyboardInset } from "@/lib/use-keyboard-inset";
+import { useMobileViewport } from "@/lib/use-keyboard-inset";
 import { formatCtx, formatTokens, STAT_PLACEHOLDER } from "@/lib/stats-bar";
 import { mono } from "@/lib/styles";
 
@@ -96,9 +96,9 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
     renderPanel, renderChat, renderEmpty, inputRef, sheetRequest,
   } = props;
 
-  // 键盘占掉的高度。iOS 只缩 visualViewport、不改布局视口 —— 不跟这个值走的话
-  // 输入栏会被键盘整条盖住(审查 P1)。
-  const keyboard = useKeyboardInset();
+  // 可视视口与软件键盘状态:iOS Safari / PWA 弹出键盘时只缩 visualViewport 并可能整体上移 offsetTop,
+  // 需把 .m-shell 锁在当前可视视口内,只把输入栏顶起,让顶部功能条保持相对固定、底部 Tab Bar 留在键盘下方。
+  const vp = useMobileViewport();
   // 输入胶囊比静息态高出多少(画板 4v 的「自然增高」);内容区的底部让位跟着它走
   const [grown, setGrown] = useState(0);
   const [runtimeOpen, setRuntimeOpen] = useState(false);
@@ -143,7 +143,21 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
   return (
     <div
       className="m-shell"
-      style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column", background: "var(--bg)" }}
+      style={
+        vp.keyboardOpen
+          ? {
+              position: "fixed",
+              left: 0,
+              right: 0,
+              top: vp.offsetTop,
+              height: vp.viewportHeight,
+              zIndex: 6,
+              display: "flex",
+              flexDirection: "column",
+              background: "var(--bg)",
+            }
+          : { flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column", background: "var(--bg)" }
+      }
     >
       {/* ── 内容区。上下各留出玻璃条的高度,内容从玻璃底下穿过去 ───────────── */}
       <div
@@ -153,12 +167,11 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
           display: "flex",
           flexDirection: "column",
           paddingTop: "var(--m-top-inset)",
-          // 键盘弹起时 Tab Bar 让位(见 globals.css 的 `body.m-keyboard`),
-          // 这时底部只需让开「输入栏 + 键盘」;否则让开「输入栏 + Tab Bar + 安全区」
-          paddingBottom:
-            keyboard > 0
-              ? INPUTBAR + grown + keyboard
-              : `calc(${INPUTBAR + grown}px + var(--m-bottom-inset))`,
+          // 键盘弹起时 .m-shell 已锁在键盘上沿(bottom=0 即紧贴键盘顶部),
+          // 此时底部只需让开输入栏自身高度;常态再额外让开 Tab Bar + 安全区
+          paddingBottom: vp.keyboardOpen
+            ? INPUTBAR + grown
+            : `calc(${INPUTBAR + grown}px + var(--m-bottom-inset))`,
         }}
       >
         {active ? renderChat() : renderEmpty()}
@@ -180,7 +193,10 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
         <button
           className="m-tap"
           aria-label="会话列表"
-          onClick={() => setSessionsOpen(true)}
+          onClick={() => {
+            inputRef.current?.blur();
+            setSessionsOpen(true);
+          }}
           style={{
             width: 44, height: 44, flex: "none", display: "flex", alignItems: "center",
             justifyContent: "center", color: "var(--accent)", background: "none", border: "none", padding: 0,
@@ -206,7 +222,10 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
         {/* 「运行时」按钮。事件数徽标是移动端替代「右栏一直在动」的信号(画板 4e) */}
         <button
           className="m-tap"
-          onClick={() => setRuntimeOpen(true)}
+          onClick={() => {
+            inputRef.current?.blur();
+            setRuntimeOpen(true);
+          }}
           aria-label={`运行时面板,${eventCount} 个事件`}
           style={{
             minHeight: 44, flex: "none", display: "flex", alignItems: "center",
@@ -239,14 +258,12 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
         </button>
       </div>
 
-      {/* ── 输入栏(玻璃)。贴在 Tab Bar 之上 ──────────────────────────────── */}
+      {/* ── 输入栏(玻璃)。键盘弹起时紧贴 .m-shell 底部(= 键盘上沿),常态贴在 Tab Bar 之上 ─ */}
       <div
         className="m-glass-bottom"
         style={{
           position: "absolute", left: 0, right: 0, zIndex: 4,
-          // 常态贴在整条 Tab Bar 之上(**含安全区**,不是裸 49);
-          // 键盘弹起时 Tab Bar 让位,输入栏直接贴键盘上沿
-          bottom: keyboard > 0 ? keyboard : "var(--m-bottom-inset)",
+          bottom: vp.keyboardOpen ? 0 : "var(--m-bottom-inset)",
           display: "flex", alignItems: "center", gap: 10, padding: "8px 16px 10px",
         }}
       >

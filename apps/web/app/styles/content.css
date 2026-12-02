@@ -241,14 +241,6 @@
     font-weight: 500 !important;
   }
 
-  /* 键盘弹起时 Tab Bar 让位(iOS 惯例,画板 4b 标注)。
-     `body.m-keyboard` 由 `lib/use-keyboard-inset.ts` 挂 —— Tab Bar 在 layout 里
-     比 Runtime 壳高两层,拿不到键盘状态,只能这样往上传(与 `m-errored` 同一手法)。
-     用位移而不是 display:none:走合成器,且收键盘时有一段自然的滑回。 */
-  body.m-keyboard nav.m-show-narrow {
-    transform: translateY(100%);
-  }
-
   /* 出错 / 404 时 Tab Bar 四格都不高亮(画板 4t)。
      `body.m-errored` 由 `components/StatusScreen.tsx` 在挂载时加、卸载时移除 ——
      Tab Bar 在 layout 里比错误屏高两层,拿不到「本页出错了」,只能这样往上传。

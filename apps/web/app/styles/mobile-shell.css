@@ -69,6 +69,18 @@ html.dark {
   }
 }
 
+/* iOS 26 Safari standalone PWA(viewport-fit=cover):系统状态栏的渐进毛玻璃羽化带
+   会向下延伸超出 env(safe-area-inset-top) 约 36-40px，导致紧贴安全区的顶栏文字与图标被糊住。
+   仅针对 iOS standalone PWA 追加 40px 顶部安全余量，--m-top-inset / .m-glass-top /
+   .m-pagebar-float / 抽屉与开场动画均自动继承 --safe-top；普通浏览器、Android 与桌面零影响。 */
+@media (max-width: 768px) and (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --safe-top: calc(env(safe-area-inset-top, 0px) + 40px);
+    }
+  }
+}
+
 html {
   /* iOS 横竖屏切换时会自动放大文本,禁掉 —— 与禁缩放同一诉求 */
   -webkit-text-size-adjust: 100%;
