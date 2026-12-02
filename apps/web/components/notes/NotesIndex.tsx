@@ -5,6 +5,7 @@ import { useState } from "react";
 import { GhostButton } from "@/components/ui";
 import { RssModal, type RssCat } from "@/components/notes/RssModal";
 import { MobilePageBar, MobileBarButton } from "@/components/mobile/MobilePageBar";
+import { MobileRssSheet } from "@/components/mobile/MobileRssSheet";
 import {
   HERO_COVER,
   getSeriesCover,
@@ -53,6 +54,24 @@ function RssIcon({ size = 14 }: { size?: number }) {
   );
 }
 
+function EyebrowMark({ accent = false, color }: { accent?: boolean; color?: string }) {
+  return (
+    <span
+      style={{
+        width: 12,
+        height: 12,
+        background: color ?? "var(--accent)",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flex: "none",
+      }}
+    >
+      {accent && <span style={{ width: 4, height: 4, background: "#ffffff" }} />}
+    </span>
+  );
+}
+
 function RedTickRule({ marginTop }: { marginTop: number }) {
   return (
     <div style={{ position: "relative", height: 1, background: "var(--border)", marginTop }}>
@@ -97,32 +116,29 @@ export function NotesIndex({
 
         {/* ──────────── 桌面 2a ──────────── */}
         <div className="m-hide-narrow">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            <span
-              style={{
-                width: 12,
-                height: 12,
-                background: "var(--accent)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flex: "none",
-              }}
-            >
-              <span style={{ width: 4, height: 4, background: "#ffffff" }} />
-            </span>
-            <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text)" }}>Notes</span>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 24 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 14,
+                  fontWeight: 500,
+                  lineHeight: "16px",
+                  color: "var(--accent)",
+                }}
+              >
+                <EyebrowMark accent />
+                <span>Notes</span>
+              </div>
               <h1
                 style={{
                   fontSize: 32,
                   lineHeight: "40px",
                   fontWeight: 500,
                   letterSpacing: "-0.01em",
-                  margin: 0,
+                  margin: "12px 0 0",
                   color: "var(--text)",
                 }}
               >
@@ -134,7 +150,7 @@ export function NotesIndex({
             </div>
             <GhostButton
               height={30}
-              style={{ padding: "0 10px 0 8px", fontSize: 14, flex: "none", marginTop: 4 }}
+              style={{ padding: "0 10px 0 8px", fontSize: 14, flex: "none" }}
               onClick={() => setRssOpen(true)}
             >
               <RssIcon size={14} />
@@ -149,10 +165,9 @@ export function NotesIndex({
             style={{
               position: "relative",
               height: 248,
-              marginTop: 24,
+              marginTop: 0,
               overflow: "hidden",
               background: "#000000",
-              border: "1px solid var(--border)",
             }}
           >
             <img
@@ -172,12 +187,12 @@ export function NotesIndex({
             <div
               style={{
                 position: "absolute",
-                left: 20,
-                bottom: 20,
+                left: 0,
+                bottom: 24,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "flex-start",
-                gap: 6,
+                gap: 4,
                 zIndex: 1,
               }}
             >
@@ -185,9 +200,9 @@ export function NotesIndex({
                 style={{
                   background: "var(--bg-panel)",
                   color: "var(--text)",
-                  padding: "3px 8px",
-                  fontSize: 14,
-                  lineHeight: "22px",
+                  padding: "0 8px",
+                  fontSize: 20,
+                  lineHeight: "32px",
                   fontWeight: 500,
                 }}
               >
@@ -197,9 +212,9 @@ export function NotesIndex({
                 style={{
                   background: "var(--bg-panel)",
                   color: "var(--text)",
-                  padding: "3px 8px",
-                  fontSize: 14,
-                  lineHeight: "22px",
+                  padding: "0 8px",
+                  fontSize: 20,
+                  lineHeight: "32px",
                   fontWeight: 500,
                 }}
               >
@@ -212,8 +227,8 @@ export function NotesIndex({
               <div
                 style={{
                   position: "absolute",
-                  right: 20,
-                  bottom: 20,
+                  right: 0,
+                  bottom: 24,
                   width: Math.min(448, Math.max(1, categories.length) * 112),
                   display: "grid",
                   gridTemplateColumns: `repeat(${Math.min(4, categories.length)}, minmax(0, 1fr))`,
@@ -231,29 +246,36 @@ export function NotesIndex({
                     style={{
                       display: "flex",
                       flexDirection: "column",
-                      gap: 4,
-                      padding: "10px 12px",
+                      gap: 10,
+                      padding: 12,
                       textDecoration: "none",
                       minWidth: 0,
                     }}
                   >
-                    <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>
-                        {String(k.cards.length).padStart(2, "0")}
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontSize: 12,
+                        color: "var(--text-muted)",
+                        minWidth: 0,
+                      }}
+                    >
+                      <span style={{ width: 8, height: 8, background: k.dot, flex: "none" }} />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {k.name}
                       </span>
-                      <span style={{ width: 6, height: 6, background: k.dot, flex: "none" }} />
                     </span>
                     <span
                       style={{
-                        fontSize: 13,
-                        fontWeight: 500,
+                        ...mono(22, 500),
+                        lineHeight: 1,
+                        fontVariantNumeric: "tabular-nums",
                         color: "var(--text)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
                       }}
                     >
-                      {k.name}
+                      {String(k.cards.length).padStart(2, "0")}
                     </span>
                   </a>
                 ))}
@@ -269,29 +291,41 @@ export function NotesIndex({
                 ? 2
                 : 3;
             return (
-              <section key={cat.slug} id={`cat-${cat.slug}`} style={{ marginTop: 56 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 12, height: 12, background: cat.dot, flex: "none" }} />
-                  <span style={{ ...mono(12, 500), color: "var(--text-muted)" }}>{cat.slug}</span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "baseline",
-                    justifyContent: "space-between",
-                    marginTop: 8,
-                    gap: 12,
-                  }}
-                >
-                  <h2 style={{ fontSize: 24, lineHeight: "32px", fontWeight: 500, margin: 0, color: "var(--text)" }}>
-                    {cat.name}
-                  </h2>
-                  <span style={{ ...mono(12, 500), color: "var(--text-dim)" }}>
+              <section key={cat.slug} id={`cat-${cat.slug}`} style={{ marginTop: 64 }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 16 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        fontSize: 14,
+                        fontWeight: 500,
+                        lineHeight: "16px",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <EyebrowMark color={cat.dot} />
+                      <span>{cat.slug}</span>
+                    </div>
+                    <h2
+                      style={{
+                        fontSize: 24,
+                        lineHeight: "32px",
+                        fontWeight: 500,
+                        margin: "10px 0 0",
+                        color: "var(--text)",
+                      }}
+                    >
+                      {cat.name}
+                    </h2>
+                  </div>
+                  <span style={{ ...mono(12, 400), color: "var(--text-dim)" }}>
                     {cat.cards.length} 个系列
                   </span>
                 </div>
 
-                <RedTickRule marginTop={14} />
+                <RedTickRule marginTop={16} />
 
                 <div
                   style={{
@@ -321,95 +355,78 @@ export function NotesIndex({
                           style={{
                             gridColumn: "span 2",
                             display: "grid",
-                            gridTemplateColumns: "1fr 1.15fr",
-                            minHeight: 280,
+                            gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)",
                             textDecoration: "none",
                             color: "inherit",
                           }}
                         >
-                          <div style={{ position: "relative", overflow: "hidden", background: "#0b1220" }}>
+                          <div style={{ position: "relative", borderRight: "1px solid var(--border)", overflow: "hidden", background: "#0b1220" }}>
                             <img
                               src={cover}
                               alt=""
-                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                              style={{ display: "block", width: "100%", height: "100%", minHeight: 300, objectFit: "cover" }}
                             />
                             <span
                               style={{
                                 position: "absolute",
-                                top: 12,
-                                left: 12,
-                                ...mono(10, 500),
-                                padding: "2px 6px",
-                                background: "var(--bg-panel)",
-                                color: "var(--text)",
-                                border: "1px solid var(--border)",
+                                left: 16,
+                                top: 16,
+                                ...mono(11, 500),
+                                lineHeight: "20px",
+                                background: "#000000",
+                                color: "#ffffff",
+                                padding: "0 6px",
+                                letterSpacing: "0.04em",
                               }}
                             >
                               FEATURED
                             </span>
                           </div>
-                          <div
-                            style={{
-                              padding: 24,
-                              display: "flex",
-                              flexDirection: "column",
-                              justifyContent: "space-between",
-                              minWidth: 0,
-                            }}
-                          >
-                            <div>
-                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                                <span
-                                  style={{
-                                    ...mono(11, 500),
-                                    padding: "2px 6px",
-                                    border: "1px solid var(--border)",
-                                    color: "var(--text-muted)",
-                                  }}
-                                >
-                                  {chip}
-                                </span>
-                                {updated && (
-                                  <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>{updated}</span>
-                                )}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: 20,
-                                  lineHeight: "28px",
-                                  fontWeight: 500,
-                                  color: "var(--text)",
-                                  marginTop: 16,
-                                }}
-                              >
-                                {card.name}
-                              </div>
-                              <div
-                                style={{
-                                  fontSize: 14,
-                                  lineHeight: "22px",
-                                  color: "var(--text-muted)",
-                                  marginTop: 8,
-                                }}
-                              >
-                                {card.desc}
-                              </div>
-                            </div>
+                          <div style={{ display: "flex", flexDirection: "column", padding: 24, minWidth: 0 }}>
                             <span
                               style={{
-                                display: "inline-flex",
-                                alignItems: "center",
                                 alignSelf: "flex-start",
-                                height: 30,
-                                padding: "0 10px",
-                                background: "var(--text)",
-                                color: "var(--bg-panel)",
-                                fontSize: 13,
-                                fontWeight: 500,
-                                marginTop: 18,
+                                ...mono(12, 500),
+                                lineHeight: "20px",
+                                background: "var(--bg-hover)",
+                                color: "var(--text)",
+                                padding: "0 6px",
                               }}
                             >
-                              从第 1 章开始读 ›
+                              {chip}
+                            </span>
+                            <span style={{ fontSize: 22, lineHeight: "30px", fontWeight: 500, marginTop: 14, color: "var(--text)" }}>
+                              {card.name}
+                            </span>
+                            <span style={{ fontSize: 14, lineHeight: "24px", color: "var(--text-muted)", marginTop: 8, flex: 1 }}>
+                              {card.desc}
+                            </span>
+                            <span
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                marginTop: 20,
+                                ...mono(11, 400),
+                                color: "var(--text-dim)",
+                              }}
+                            >
+                              <span>{updated}</span>
+                              <span
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  height: 30,
+                                  padding: "0 8px 0 10px",
+                                  background: "var(--text)",
+                                  color: "var(--bg-panel)",
+                                  fontFamily: "var(--font-ui)",
+                                  fontSize: 14,
+                                  fontWeight: 500,
+                                }}
+                              >
+                                从第 1 章开始读 ›
+                              </span>
                             </span>
                           </div>
                         </Link>
@@ -417,85 +434,75 @@ export function NotesIndex({
                     }
 
                     if (variant === "dark") {
+                      // 形态 C（engineering 深图压标题）：白底卡片 + 16:9 图左下角黑条白字标题 + 下半白底正文
                       return (
                         <Link
                           key={card.slug}
                           href={`/notes/${card.slug}`}
-                          className="notes-card-dark"
+                          className="notes-card"
                           style={{
-                            position: "relative",
-                            minHeight: 280,
                             display: "flex",
                             flexDirection: "column",
-                            justifyContent: "space-between",
-                            padding: 20,
-                            overflow: "hidden",
-                            background: "#000000",
                             textDecoration: "none",
-                            color: "#ffffff",
+                            color: "inherit",
+                            minWidth: 0,
                           }}
                         >
-                          <img
-                            src={cover}
-                            alt=""
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              display: "block",
-                            }}
-                          />
-                          <div
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              background:
-                                "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.72) 100%)",
-                            }}
-                          />
-                          <div
-                            style={{
-                              position: "relative",
-                              zIndex: 1,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: 8,
-                            }}
-                          >
+                          <div style={{ position: "relative", background: "#000000" }}>
+                            <img
+                              src={cover}
+                              alt=""
+                              style={{ display: "block", width: "100%", aspectRatio: "16 / 9", objectFit: "cover" }}
+                            />
                             <span
                               style={{
-                                ...mono(11, 500),
-                                padding: "2px 6px",
-                                background: "rgba(0,0,0,0.6)",
-                                border: "1px solid rgba(255,255,255,0.24)",
+                                position: "absolute",
+                                left: 16,
+                                bottom: 16,
+                                background: "#000000",
                                 color: "#ffffff",
+                                fontSize: 16,
+                                lineHeight: "28px",
+                                fontWeight: 500,
+                                padding: "0 8px",
+                                outline: "1px solid rgba(255,255,255,0.18)",
                               }}
                             >
-                              {chip}
+                              {card.name}
                             </span>
-                            {updated && (
-                              <span style={{ ...mono(11, 500), color: "rgba(255,255,255,0.72)" }}>
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 20px 18px" }}>
+                            <span style={{ fontSize: 13, lineHeight: "22px", color: "var(--text-muted)", flex: 1 }}>
+                              {card.desc}
+                            </span>
+                            <span
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                marginTop: 16,
+                                ...mono(11, 400),
+                                color: "var(--text-dim)",
+                              }}
+                            >
+                              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <span
+                                  style={{
+                                    fontWeight: 500,
+                                    color: "var(--text)",
+                                    background: "var(--bg-hover)",
+                                    padding: "0 6px",
+                                    lineHeight: "20px",
+                                  }}
+                                >
+                                  {chip}
+                                </span>
                                 {updated}
                               </span>
-                            )}
-                          </div>
-                          <div style={{ position: "relative", zIndex: 1 }}>
-                            <div style={{ fontSize: 18, lineHeight: "26px", fontWeight: 500, color: "#ffffff" }}>
-                              {card.name}
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 13,
-                                lineHeight: "20px",
-                                color: "rgba(255,255,255,0.8)",
-                                marginTop: 6,
-                              }}
-                            >
-                              {card.desc}
-                            </div>
+                              <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 500, color: "var(--text)" }}>
+                                阅读 ›
+                              </span>
+                            </span>
                           </div>
                         </Link>
                       );
@@ -509,59 +516,57 @@ export function NotesIndex({
                           className="notes-card"
                           style={{
                             display: "grid",
-                            gridTemplateColumns: "200px minmax(0, 1fr)",
-                            minHeight: 168,
+                            gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
                             textDecoration: "none",
                             color: "inherit",
                           }}
                         >
-                          <div style={{ position: "relative", overflow: "hidden", background: "#0b1220" }}>
-                            <img
-                              src={cover}
-                              alt=""
-                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                            />
-                          </div>
-                          <div
+                          <img
+                            src={cover}
+                            alt=""
                             style={{
-                              padding: 20,
-                              display: "flex",
-                              flexDirection: "column",
-                              justifyContent: "space-between",
-                              minWidth: 0,
+                              display: "block",
+                              width: "100%",
+                              height: "100%",
+                              minHeight: 200,
+                              objectFit: "cover",
+                              borderRight: "1px solid var(--border)",
                             }}
-                          >
-                            <div>
-                              <div style={{ fontSize: 17, lineHeight: "24px", fontWeight: 500, color: "var(--text)" }}>
-                                {card.name}
-                              </div>
-                              <div style={{ fontSize: 13, lineHeight: "20px", color: "var(--text-muted)", marginTop: 6 }}>
-                                {card.desc}
-                              </div>
-                            </div>
-                            <div
+                          />
+                          <div style={{ display: "flex", flexDirection: "column", padding: 20, minWidth: 0 }}>
+                            <span
+                              style={{
+                                alignSelf: "flex-start",
+                                ...mono(12, 500),
+                                lineHeight: "20px",
+                                background: "var(--bg-hover)",
+                                color: "var(--text)",
+                                padding: "0 6px",
+                              }}
+                            >
+                              {chip}
+                            </span>
+                            <span style={{ fontSize: 18, lineHeight: "26px", fontWeight: 500, marginTop: 12, color: "var(--text)" }}>
+                              {card.name}
+                            </span>
+                            <span style={{ fontSize: 13, lineHeight: "22px", color: "var(--text-muted)", marginTop: 6, flex: 1 }}>
+                              {card.desc}
+                            </span>
+                            <span
                               style={{
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "space-between",
-                                gap: 8,
-                                marginTop: 14,
+                                marginTop: 16,
+                                ...mono(11, 400),
+                                color: "var(--text-dim)",
                               }}
                             >
-                              <span
-                                style={{
-                                  ...mono(11, 500),
-                                  padding: "2px 6px",
-                                  border: "1px solid var(--border)",
-                                  color: "var(--text-muted)",
-                                }}
-                              >
-                                {chip}
+                              <span>{updated}</span>
+                              <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 500, color: "var(--text)" }}>
+                                阅读 ›
                               </span>
-                              {updated && (
-                                <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>{updated}</span>
-                              )}
-                            </div>
+                            </span>
                           </div>
                         </Link>
                       );
@@ -581,53 +586,51 @@ export function NotesIndex({
                           minWidth: 0,
                         }}
                       >
-                        <div style={{ aspectRatio: "16 / 9", overflow: "hidden", background: "#0b1220" }}>
-                          <img
-                            src={cover}
-                            alt=""
-                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                          />
-                        </div>
-                        <div
+                        <img
+                          src={cover}
+                          alt=""
                           style={{
-                            flex: 1,
-                            padding: "16px 20px 20px",
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "space-between",
+                            display: "block",
+                            width: "100%",
+                            aspectRatio: "16 / 9",
+                            objectFit: "cover",
+                            borderBottom: "1px solid var(--border)",
                           }}
-                        >
-                          <div>
-                            <div style={{ fontSize: 17, lineHeight: "24px", fontWeight: 500, color: "var(--text)" }}>
-                              {card.name}
-                            </div>
-                            <div style={{ fontSize: 13, lineHeight: "20px", color: "var(--text-muted)", marginTop: 6 }}>
-                              {card.desc}
-                            </div>
-                          </div>
-                          <div
+                        />
+                        <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "16px 20px 18px" }}>
+                          <span
+                            style={{
+                              alignSelf: "flex-start",
+                              ...mono(12, 500),
+                              lineHeight: "20px",
+                              background: "var(--bg-hover)",
+                              color: "var(--text)",
+                              padding: "0 6px",
+                            }}
+                          >
+                            {chip}
+                          </span>
+                          <span style={{ fontSize: 16, lineHeight: "24px", fontWeight: 500, marginTop: 12, color: "var(--text)" }}>
+                            {card.name}
+                          </span>
+                          <span style={{ fontSize: 13, lineHeight: "22px", color: "var(--text-muted)", marginTop: 4, flex: 1 }}>
+                            {card.desc}
+                          </span>
+                          <span
                             style={{
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "space-between",
-                              gap: 8,
                               marginTop: 16,
+                              ...mono(11, 400),
+                              color: "var(--text-dim)",
                             }}
                           >
-                            <span
-                              style={{
-                                ...mono(11, 500),
-                                padding: "2px 6px",
-                                border: "1px solid var(--border)",
-                                color: "var(--text-muted)",
-                              }}
-                            >
-                              {chip}
+                            <span>{updated}</span>
+                            <span style={{ fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 500, color: "var(--text)" }}>
+                              阅读 ›
                             </span>
-                            {updated && (
-                              <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>{updated}</span>
-                            )}
-                          </div>
+                          </span>
                         </div>
                       </Link>
                     );
@@ -641,26 +644,29 @@ export function NotesIndex({
           {latest.length > 0 && (
             <div
               style={{
-                marginTop: 56,
+                marginTop: categories.length > 0 ? 0 : 32,
                 display: "grid",
                 gridTemplateColumns: `120px repeat(${latest.length}, minmax(0, 1fr))`,
                 gap: 1,
                 background: "var(--border)",
                 border: "1px solid var(--border)",
+                borderTop: categories.length > 0 ? 0 : "1px solid var(--border)",
               }}
             >
               <div
                 style={{
-                  padding: "14px 16px",
-                  background: "var(--bg-panel)",
                   display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  gap: 4,
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "0 16px",
+                  background: "var(--bg)",
+                  ...mono(11, 500),
+                  color: "var(--text-muted)",
+                  letterSpacing: "0.06em",
                 }}
               >
-                <span style={{ ...mono(11, 500), color: "var(--signal)" }}>LATEST</span>
-                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text)" }}>最新更新</span>
+                <span style={{ width: 6, height: 6, background: "var(--signal)", flex: "none" }} />
+                <span>最新</span>
               </div>
               {latest.map((item) => (
                 <Link
@@ -668,20 +674,33 @@ export function NotesIndex({
                   href={`/notes/${item.seriesSlug}/${item.chapterSlug}`}
                   className="notes-latest-cell"
                   style={{
-                    padding: "14px 16px",
                     display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    gap: 4,
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "12px 16px",
                     textDecoration: "none",
                     minWidth: 0,
                   }}
                 >
+                  <img
+                    src={getSeriesCover({ slug: item.seriesSlug })}
+                    alt=""
+                    style={{
+                      width: 64,
+                      height: 36,
+                      objectFit: "cover",
+                      flex: "none",
+                      border: "1px solid var(--border)",
+                    }}
+                  />
                   <span
                     style={{
                       fontSize: 13,
+                      lineHeight: "20px",
                       fontWeight: 500,
                       color: "var(--text)",
+                      minWidth: 0,
+                      flex: 1,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -689,7 +708,6 @@ export function NotesIndex({
                   >
                     {item.title}
                   </span>
-                  <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>{item.updated}</span>
                 </Link>
               ))}
             </div>
@@ -697,15 +715,29 @@ export function NotesIndex({
         </div>
 
         {/* ──────────── 移动 4k / 5c③ ──────────── */}
-        <div className="m-show-narrow">
+        <div className="m-show-narrow" style={{ flexDirection: "column", gap: 22 }}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }} className="m-page-head">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ ...mono(11, 500), color: "var(--text-dim)" }}>研习笔记</div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 13,
+                  fontWeight: 500,
+                  lineHeight: "16px",
+                  color: "var(--accent)",
+                  marginBottom: 8,
+                }}
+              >
+                <EyebrowMark accent />
+                <span>研习笔记</span>
+              </div>
               <div className="m-h1" style={{ fontSize: 34, fontWeight: 500 }}>
                 Notes
               </div>
-              <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 6 }} className="m-sub">
-                从产品视角到源码拆解的 harness 工程研习库。
+              <div style={{ fontSize: 15, lineHeight: 1.75, color: "var(--text-muted)", marginTop: 6 }} className="m-sub">
+                从产品视角到源码拆解的 harness 工程研习库，全部内容提供 RSS 订阅。
               </div>
             </div>
             <div style={{ flex: "none", margin: "5px -7px 0 0" }}>
@@ -727,58 +759,87 @@ export function NotesIndex({
             const leadMeta = splitSeriesMeta(lead.meta);
 
             return (
-              <section key={cat.slug} style={{ marginTop: 28 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 8, height: 8, background: cat.dot, flex: "none" }} />
-                  <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text)" }}>{cat.name}</span>
-                  <span style={{ marginLeft: "auto", ...mono(11, 500), color: "var(--text-dim)" }}>
-                    {cat.cards.length}
+              <section key={cat.slug}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "0 0 10px" }}>
+                  <span style={{ width: 10, height: 10, background: cat.dot, flex: "none", marginBottom: 5 }} />
+                  <span style={{ fontSize: 20, lineHeight: "26px", fontWeight: 500, flex: "none", color: "var(--text)" }}>
+                    {cat.name}
+                  </span>
+                  <span style={{ ...mono(11, 400), lineHeight: "20px", color: "var(--text-dim)", flex: 1, minWidth: 0 }}>
+                    {cat.slug}
+                  </span>
+                  <span style={{ ...mono(11, 400), lineHeight: "20px", color: "var(--text-dim)", flex: "none" }}>
+                    {cat.cards.length} 个系列
                   </span>
                 </div>
 
-                <RedTickRule marginTop={8} />
+                <RedTickRule marginTop={0} />
 
-                <div style={{ border: "1px solid var(--border)", borderTop: 0, background: "var(--bg-panel)" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1,
+                    background: "var(--border)",
+                    border: "1px solid var(--border)",
+                    borderTop: 0,
+                  }}
+                >
                   <Link
                     href={`/notes/${lead.slug}`}
-                    style={{ display: "block", textDecoration: "none", color: "inherit" }}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      background: "var(--bg-panel)",
+                      textDecoration: "none",
+                      color: "inherit",
+                    }}
                   >
-                    <div style={{ aspectRatio: "16 / 9", overflow: "hidden", background: "#0b1220" }}>
-                      <img
-                        src={leadCover}
-                        alt=""
-                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                      />
-                    </div>
-                    <div style={{ padding: "12px 14px 14px" }}>
-                      <div style={{ fontSize: 16, lineHeight: "22px", fontWeight: 500, color: "var(--text)" }}>
+                    <img
+                      src={leadCover}
+                      alt=""
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        aspectRatio: "16 / 9",
+                        objectFit: "cover",
+                        borderBottom: "1px solid var(--border)",
+                      }}
+                    />
+                    <div style={{ display: "flex", flexDirection: "column", padding: "14px 16px 16px" }}>
+                      <span
+                        style={{
+                          alignSelf: "flex-start",
+                          ...mono(11, 500),
+                          lineHeight: "20px",
+                          background: "var(--bg-hover)",
+                          color: "var(--text)",
+                          padding: "0 6px",
+                        }}
+                      >
+                        {leadMeta.chip}
+                      </span>
+                      <span style={{ fontSize: 17, lineHeight: "24px", fontWeight: 500, color: "var(--text)", marginTop: 10 }}>
                         {lead.name}
-                      </div>
-                      <div style={{ fontSize: 13, lineHeight: "19px", color: "var(--text-muted)", marginTop: 4 }}>
+                      </span>
+                      <span style={{ fontSize: 14, lineHeight: "22px", color: "var(--text-muted)", marginTop: 4 }}>
                         {lead.desc}
-                      </div>
-                      <div
+                      </span>
+                      <span
                         style={{
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
-                          marginTop: 10,
+                          marginTop: 12,
+                          ...mono(11, 400),
+                          color: "var(--text-dim)",
                         }}
                       >
-                        <span
-                          style={{
-                            ...mono(11, 500),
-                            padding: "1px 6px",
-                            border: "1px solid var(--border)",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {leadMeta.chip}
+                        <span>{leadMeta.updated}</span>
+                        <span style={{ fontFamily: "var(--font-ui)", fontSize: 14, fontWeight: 500, color: "var(--text)" }}>
+                          阅读 ›
                         </span>
-                        {leadMeta.updated && (
-                          <span style={{ ...mono(11, 500), color: "var(--text-dim)" }}>{leadMeta.updated}</span>
-                        )}
-                      </div>
+                      </span>
                     </div>
                   </Link>
 
@@ -795,59 +856,39 @@ export function NotesIndex({
                         href={`/notes/${card.slug}`}
                         style={{
                           display: "flex",
-                          alignItems: "center",
+                          alignItems: "flex-start",
                           gap: 12,
-                          padding: "12px 14px",
-                          borderTop: "1px solid var(--border)",
+                          minHeight: 76,
+                          boxSizing: "border-box",
+                          padding: "12px 16px",
+                          background: "var(--bg-panel)",
                           textDecoration: "none",
                           color: "inherit",
                         }}
                       >
-                        <div
+                        <img
+                          src={cover}
+                          alt=""
                           style={{
                             width: 96,
                             height: 54,
+                            objectFit: "cover",
                             flex: "none",
-                            overflow: "hidden",
-                            background: "#0b1220",
+                            border: "1px solid var(--border)",
                           }}
-                        >
-                          <img
-                            src={cover}
-                            alt=""
-                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                          />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div
-                            style={{
-                              fontSize: 15,
-                              lineHeight: "20px",
-                              fontWeight: 500,
-                              color: "var(--text)",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
+                        />
+                        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                          <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.4, color: "var(--text)" }}>
                             {card.name}
                           </div>
-                          <div
-                            style={{
-                              fontSize: 12,
-                              lineHeight: "17px",
-                              color: "var(--text-muted)",
-                              marginTop: 2,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
+                          <div style={{ fontSize: 13, lineHeight: 1.55, color: "var(--text-muted)" }}>
                             {card.desc}
                           </div>
-                          <div style={{ ...mono(11, 500), color: "var(--text-dim)", marginTop: 4 }}>
-                            {m.chip}
-                            {m.updated ? ` · ${m.updated}` : ""}
+                          <div style={{ ...mono(11, 400), lineHeight: 1.8, color: "var(--text-dim)" }}>
+                            <span style={{ color: "var(--text)", background: "var(--bg-hover)", padding: "0 4px" }}>
+                              {m.chip}
+                            </span>
+                            {m.updated ? ` ${m.updated}` : ""}
                           </div>
                         </div>
                       </Link>
@@ -860,7 +901,12 @@ export function NotesIndex({
         </div>
       </div>
 
-      <RssModal open={rssOpen} cats={rssCats} onClose={() => setRssOpen(false)} />
+      <div className="m-hide-narrow">
+        <RssModal open={rssOpen} cats={rssCats} onClose={() => setRssOpen(false)} />
+      </div>
+      <div className="m-show-narrow" style={{ flexDirection: "column" }}>
+        <MobileRssSheet open={rssOpen} cats={rssCats} onClose={() => setRssOpen(false)} />
+      </div>
     </div>
   );
 }
