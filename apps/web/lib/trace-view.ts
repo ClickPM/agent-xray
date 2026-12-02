@@ -10,10 +10,10 @@ import type { ChainViewModel, LifeNode, TraceEvent, TraceRow, TraceTurn } from "
 
 /** 事件模式配色,与 design/README.md「事件模式」token 一致。 */
 export const EV = {
-  chain: "#2563eb",
-  notify: "#9ca3af",
-  veto: "#ef4444",
-  takeover: "#f9c22e",
+  chain: "#0055ff",
+  notify: "#7d8187",
+  veto: "#ef4343",
+  takeover: "#e7b008",
 } as const;
 
 /** Timeline 色条宽度:与设计稿同款算法(design/README.md)。 */

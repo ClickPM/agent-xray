@@ -21,9 +21,9 @@ import { mono } from "@/lib/styles";
 const WAVE_PERIOD = "1.8s";
 
 const waveRow: CSSProperties = {
-  backgroundColor: "rgba(37,99,235,0.05)",
+  backgroundColor: "rgba(0,85,255,0.05)",
   backgroundImage:
-    "linear-gradient(90deg, rgba(37,99,235,0) 0%, rgba(37,99,235,0.16) 50%, rgba(37,99,235,0) 100%)",
+    "linear-gradient(90deg, rgba(0,85,255,0) 0%, rgba(0,85,255,0.16) 50%, rgba(0,85,255,0) 100%)",
   backgroundSize: "200% 100%",
   backgroundRepeat: "no-repeat",
   animation: `omWaveSweep ${WAVE_PERIOD} linear infinite`,
@@ -39,7 +39,7 @@ const waveBar: CSSProperties = {
 
 /**
  * 详情卡右上那两条链接的画法(画板 1b / 2q 注释)。**一个像素也没新造**:
- * 「查看卡片 ↗」直接复制 `Ask why ↗` 的画法(11px 品牌色 + r5 + padding 2/6 +
+ * 「查看卡片 ↗」直接复制 `Ask why ↗` 的画法(11px 品牌色 + r0 + padding 2/6 +
  * hover 露 `--bg-hover` + 尾部 ↗),两条并排、间距 6、右对齐,**Ask why 永远在最右**
  * (它是既有元素,位置不该因为多了一条链接而移动)。
  *
@@ -47,7 +47,7 @@ const waveBar: CSSProperties = {
  * 本组件照 1b 抄,不照 token 表里的「mono 11」抄,以免两处漂移(画板 2q 注释原话)。
  */
 const linkStyle = {
-  color: "var(--accent)", fontSize: 11, borderRadius: 5, padding: "2px 6px",
+  color: "var(--accent)", fontSize: 11, borderRadius: 0, padding: "2px 6px",
   cursor: "pointer", background: "none", border: "none", whiteSpace: "nowrap",
 } as const;
 
@@ -84,7 +84,7 @@ function DetailCard({
     <div
       style={{
         position: "relative", background: "var(--bg-subtle)", border: "1px solid var(--border)",
-        borderRadius: 6, padding: "10px 12px",
+        borderRadius: 0, padding: "10px 12px",
         // 移动端左缩进 18(桌面 20):按 8px 节奏与 390 的行内缩进对齐(画板 4f)
         margin: compact ? "4px 0 8px 18px" : "4px 0 8px 20px",
       }}
@@ -100,7 +100,7 @@ function DetailCard({
           className="m-tap"
           style={{
             position: "absolute", top: 6, right: 8, color: "var(--accent)",
-            fontSize: 13, fontWeight: 600, height: 30, borderRadius: 15,
+            fontSize: 13, fontWeight: 600, height: 30, borderRadius: 0,
             padding: "0 12px", background: "var(--m-fill)", border: "none",
           }}
           onClick={onAskWhy}
@@ -183,12 +183,12 @@ function Row({
           alignItems: "center",
           gap: compact ? 8 : 10,
           padding: compact ? "7px 4px" : "3px 4px",
-          borderRadius: 4,
+          borderRadius: 0,
           // 底色用 backgroundColor 而不是 background 简写:波浪那几条是 background-*
           // 长写,简写与长写混着用,streaming 翻回 false 时 React 会报
           // 「Removing a style property … when a conflicting property is set」。
           // 尾行每来一个新事件就翻一次,那条警告会一直刷。
-          backgroundColor: expanded ? "rgba(37,99,235,0.06)" : "transparent",
+          backgroundColor: expanded ? "rgba(0,85,255,0.06)" : "transparent",
           // 进行中的行盖掉上面那句静态底色(同名长写,后者赢)。展开态与进行中
           // 同时成立时以波浪为准:「还在跑」比「已选中」更需要被看见。
           ...(row.streaming ? waveRow : null),
@@ -206,13 +206,13 @@ function Row({
           )}
           <span style={{ ...mono(11, expanded ? 600 : 400), color: expanded ? "var(--accent)" : "var(--text)" }}>{row.name}</span>
           {row.hasBadge && (
-            <span style={{ ...mono(10, 600), background: "var(--err-text)", color: "#fff", borderRadius: 4, padding: "1px 5px" }}>blocked</span>
+            <span style={{ ...mono(10, 600), background: "var(--err-text)", color: "#fff", borderRadius: 0, padding: "1px 5px" }}>blocked</span>
           )}
         </div>
         <div style={{ minWidth: 0, overflow: "hidden" }}>
           <div
             style={{
-              height: 10, borderRadius: 2, maxWidth: "100%",
+              height: 10, borderRadius: 0, maxWidth: "100%",
               width: compact ? barWidthPct(row.ms) : barWidth(row.ms),
               backgroundColor: row.color, // 同上:不能写 background 简写
               ...(row.streaming ? waveBar : null),

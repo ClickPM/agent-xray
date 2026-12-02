@@ -138,7 +138,7 @@
   .xcard-action {
     height: auto !important;
     min-height: 44px;
-    border-radius: 22px !important;
+    border-radius: 0 !important;
     background: var(--m-fill) !important;
     border-color: transparent !important;
     color: var(--accent) !important;
@@ -147,7 +147,7 @@
     font-weight: 600 !important;
     padding: 0 16px !important;
   }
-  /* tabs → SegmentedControl(4e 那一枚:容器 r9 + 内项 r7,选中 = 白底 + 投影 + 600;**不套品牌色**,画板 4y 裁定) */
+  /* tabs → SegmentedControl(4e 那一枚:v2 去圆角为 0,选中 = 白底 + 投影 + 600;**不套品牌色**,画板 4y 裁定) */
   .xcard-tabs-wrap {
     padding-top: 0 !important;
     padding-bottom: 8px !important;
@@ -156,7 +156,7 @@
     display: flex !important;
     background: var(--m-fill) !important;
     border: none !important;
-    border-radius: 9px !important;
+    border-radius: 0 !important;
   }
   .xcard-tab {
     flex: 1;
@@ -164,7 +164,7 @@
     text-align: center;
     font-size: 13px !important;
     padding: 8px 0 !important;
-    border-radius: 7px !important;
+    border-radius: 0 !important;
     border: none !important;
     color: var(--text-muted) !important;
     background: transparent !important;
@@ -212,7 +212,7 @@
     width: 100%;
     height: auto !important;
     min-height: 44px;
-    border-radius: 22px !important;
+    border-radius: 0 !important;
     background: var(--m-fill) !important;
     border-color: transparent !important;
     color: var(--accent) !important;
@@ -223,11 +223,11 @@
   .xcard-submit:disabled {
     color: var(--text-dim) !important;
   }
-  /* 输入框:站内既有的胶囊语汇(--m-fill 底、r10、44 高、15px —— iOS 聚焦不缩放的下限);聚焦 = 白底 + 品牌色描边;锁定态底色降到 .08 */
+  /* 输入框:站内既有的胶囊语汇(--m-fill 底、直角、44 高、15px —— iOS 聚焦不缩放的下限);聚焦 = 白底 + 品牌色描边;锁定态底色降到 .08 */
   .xcard-input {
     min-height: 44px;
     height: auto !important;
-    border-radius: 10px !important;
+    border-radius: 0 !important;
     background: var(--m-fill) !important;
     border-color: transparent !important;
     padding: 0 14px !important;

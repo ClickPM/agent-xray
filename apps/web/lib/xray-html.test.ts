@@ -121,8 +121,8 @@ describe("shouldDropAttribute:去 on* / target / 承载 URL 的属性(除帧内�
 });
 
 const theme: FrameTheme = {
-  bg: "#ffffff", fg: "#1a1a1a", muted: "#6b7280", dim: "#9ca3af", panel: "#f5f5f5", border: "#e0e0e0", brand: "#2563eb",
-  sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', mono: '"JetBrains Mono", monospace',
+  bg: "#f4f5f6", fg: "#000000", muted: "#626366", dim: "#7d8187", panel: "#ffffff", border: "#e0e1e2", brand: "#0055ff",
+  sans: 'Geist, "PingFang SC", "Microsoft YaHei", sans-serif', mono: '"Geist Mono", ui-monospace, monospace',
 };
 
 describe("buildSrcdoc:CSP 在任何模型内容之前,主题变量注入,片段只占 body", () => {
@@ -135,8 +135,8 @@ describe("buildSrcdoc:CSP 在任何模型内容之前,主题变量注入,片段�
   it("九个 --xh-* 变量都在,值原样(字体栈的引号与逗号保留)", () => {
     const doc = buildSrcdoc("", theme, false);
     for (const k of ["bg", "fg", "muted", "dim", "panel", "border", "brand", "sans", "mono"]) assert.ok(doc.includes(`--xh-${k}:`), k);
-    assert.ok(doc.includes("--xh-brand:#2563eb"));
-    assert.ok(doc.includes('--xh-sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'));
+    assert.ok(doc.includes("--xh-brand:#0055ff"));
+    assert.ok(doc.includes('--xh-sans:Geist, "PingFang SC", "Microsoft YaHei", sans-serif'));
   });
   it("主题值里能改 CSS 结构的字符被剥掉(值来自站点样式表,这里只是兜底)", () => {
     const doc = buildSrcdoc("", { ...theme, bg: "#fff;}</style><script>1</script>" }, false);

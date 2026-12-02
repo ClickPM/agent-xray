@@ -5,11 +5,11 @@ import { LIFE_GROUPS } from "@/lib/trace-view";
 import { mono } from "@/lib/styles";
 
 const STYLES: Record<LifeState, { icon: string; iconColor: string; color: string; border: string; bg: string; outline?: string; fw?: number; anim?: string }> = {
-  fired: { icon: "✓", iconColor: "#16a34a", color: "var(--text)", border: "var(--border)", bg: "var(--bg)" },
-  active: { icon: "●", iconColor: "#2563eb", color: "var(--accent)", border: "var(--accent)", bg: "rgba(37,99,235,0.06)", fw: 600, anim: "omPulseBg 1.8s ease-in-out infinite" },
-  pending: { icon: "○", iconColor: "#9ca3af", color: "var(--text-dim)", border: "var(--border)", bg: "var(--bg)" },
-  llm: { icon: "", iconColor: "#6b7280", color: "var(--text)", border: "#9ca3af", bg: "var(--bg-panel)", outline: "1px solid var(--border)", fw: 600 },
-  llmIdle: { icon: "", iconColor: "#9ca3af", color: "var(--text-dim)", border: "var(--border)", bg: "var(--bg)", outline: "1px solid var(--bg-hover)" },
+  fired: { icon: "✓", iconColor: "#16a34a", color: "var(--text)", border: "var(--border)", bg: "var(--bg-panel)" },
+  active: { icon: "●", iconColor: "#0055ff", color: "var(--accent)", border: "var(--accent)", bg: "rgba(0,85,255,0.06)", fw: 600, anim: "omPulseBg 1.8s ease-in-out infinite" },
+  pending: { icon: "○", iconColor: "#7d8187", color: "var(--text-dim)", border: "var(--border)", bg: "var(--bg-panel)" },
+  llm: { icon: "", iconColor: "#626366", color: "var(--text)", border: "#7d8187", bg: "var(--bg-panel)", outline: "1px solid var(--border)", fw: 600 },
+  llmIdle: { icon: "", iconColor: "#7d8187", color: "var(--text-dim)", border: "var(--border)", bg: "var(--bg-panel)", outline: "1px solid var(--bg-hover)" },
 };
 
 function Node({ node, last }: { node: LifeNode; last: boolean }) {
@@ -20,7 +20,7 @@ function Node({ node, last }: { node: LifeNode; last: boolean }) {
         style={{
           display: "inline-flex", alignItems: "center", gap: 8,
           border: `1px solid ${s.border}`, outline: s.outline ?? "none", outlineOffset: 2,
-          borderRadius: 6, padding: "4px 10px", background: s.bg, animation: s.anim ?? "none",
+          borderRadius: 0, padding: "4px 10px", background: s.bg, animation: s.anim ?? "none",
         }}
       >
         <span style={{ fontSize: 11, color: s.iconColor, width: 12, textAlign: "center" }}>{s.icon}</span>
@@ -46,7 +46,7 @@ function CompactNode({ node }: { node: LifeNode }) {
       style={{
         display: "flex", alignItems: "center", gap: 6, minWidth: 0,
         border: `1px solid ${s.border}`, outline: s.outline ?? "none", outlineOffset: 2,
-        borderRadius: 6, padding: "5px 8px", background: s.bg, animation: s.anim ?? "none",
+        borderRadius: 0, padding: "5px 8px", background: s.bg, animation: s.anim ?? "none",
       }}
     >
       <span style={{ fontSize: 10, color: s.iconColor, width: 10, flex: "none", textAlign: "center" }}>{s.icon}</span>
@@ -87,15 +87,15 @@ export function LifecycleMap({ nodes, idle = false, compact }: { nodes: LifeNode
               </div>
               {/* 组间一个 ↓ 承接桌面那条竖线的语义;组内不画线(2 列里会指错方向) */}
               {gi < groups.length - 1 && (
-                <div style={{ textAlign: "center", color: "#d4d4d4", fontSize: 10, lineHeight: 1, padding: "8px 0" }}>↓</div>
+                <div style={{ textAlign: "center", color: "#d2d4d5", fontSize: 10, lineHeight: 1, padding: "8px 0" }}>↓</div>
               )}
             </div>
           ))}
         </div>
         <div style={{ display: "flex", gap: 16, borderTop: "1px solid var(--border)", paddingTop: 8, marginTop: 12, fontSize: 11, color: "var(--text-muted)" }}>
           <span><span style={{ color: "#16a34a" }}>✓</span> fired</span>
-          <span><span style={{ color: "#2563eb" }}>●</span> active</span>
-          <span><span style={{ color: "#9ca3af" }}>○</span> pending</span>
+          <span><span style={{ color: "#0055ff" }}>●</span> active</span>
+          <span><span style={{ color: "#7d8187" }}>○</span> pending</span>
         </div>
       </div>
     );
@@ -111,8 +111,8 @@ export function LifecycleMap({ nodes, idle = false, compact }: { nodes: LifeNode
       </div>
       <div style={{ display: "flex", gap: 16, borderTop: "1px solid var(--border)", paddingTop: 8, fontSize: 11, color: "var(--text-muted)" }}>
         <span><span style={{ color: "#16a34a" }}>✓</span> fired</span>
-        <span><span style={{ color: "#2563eb" }}>●</span> active</span>
-        <span><span style={{ color: "#9ca3af" }}>○</span> pending</span>
+        <span><span style={{ color: "#0055ff" }}>●</span> active</span>
+        <span><span style={{ color: "#7d8187" }}>○</span> pending</span>
       </div>
     </div>
   );

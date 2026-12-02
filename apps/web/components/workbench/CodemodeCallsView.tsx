@@ -13,7 +13,7 @@ import { mono } from "@/lib/styles";
 export const CODEMODE_VISIBLE_CALLS = 20;
 
 const STATUS_STYLE: Record<CodemodeCallView["status"], { icon: string; color: string; title: string }> = {
-  running: { icon: "…", color: "#d97706", title: "执行中" },
+  running: { icon: "…", color: "#e7b008", title: "执行中" },
   ok: { icon: "✓", color: "var(--ok-text)", title: "成功" },
   error: { icon: "✗", color: "var(--err-text)", title: "失败" },
   cancelled: { icon: "⊘", color: "var(--text-dim)", title: "已取消" },

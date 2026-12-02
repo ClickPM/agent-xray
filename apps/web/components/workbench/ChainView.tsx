@@ -17,7 +17,7 @@ function Arrow() {
 const card = {
   background: "var(--bg-panel)",
   border: "1px solid var(--border)",
-  borderRadius: 7,
+  borderRadius: 0,
   padding: "8px 12px",
 } as const;
 
@@ -56,7 +56,7 @@ export function ChainView({ chain, compact }: { chain: ChainViewModel; compact?:
         </div>
 
         {/* 色点复用事件模式四色,与 Timeline 行首点同一套语义 —— 读者不用学第二套 */}
-        <Link dot="#9ca3af" first>
+        <Link dot="#7d8187" first>
           <div style={card}>
             <div style={{ ...mono(10, 600), color: "var(--text-dim)", letterSpacing: "0.06em", marginBottom: 4 }}>RAW OUTPUT</div>
             <div style={{ ...mono(11), lineHeight: 1.6, color: "var(--text)", textWrap: "pretty" }}>{chain.raw}</div>
@@ -68,7 +68,7 @@ export function ChainView({ chain, compact }: { chain: ChainViewModel; compact?:
             <div style={card}>
               <div style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
                 <span style={{ ...mono(11, 600), color: "var(--text)", flex: 1, minWidth: 0 }}>{step.name}</span>
-                <span style={{ ...mono(10, 600), background: step.badgeColor, color: "#fff", borderRadius: 4, padding: "1px 5px", flex: "none" }}>
+                <span style={{ ...mono(10, 600), background: step.badgeColor, color: "#fff", borderRadius: 0, padding: "1px 5px", flex: "none" }}>
                   {step.badge}
                 </span>
               </div>
@@ -82,7 +82,7 @@ export function ChainView({ chain, compact }: { chain: ChainViewModel; compact?:
           </Link>
         ))}
 
-        <Link dot="#2563eb">
+        <Link dot="#0055ff">
           <div style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)", paddingTop: 2 }}>最终结果 → Agent Loop</div>
         </Link>
       </div>
@@ -107,7 +107,7 @@ export function ChainView({ chain, compact }: { chain: ChainViewModel; compact?:
           <div style={card}>
             <div style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
               <span style={{ ...mono(11, 600), color: "var(--text)", flex: 1 }}>{step.name}</span>
-              <span style={{ ...mono(10, 600), background: step.badgeColor, color: "#fff", borderRadius: 4, padding: "1px 5px" }}>
+              <span style={{ ...mono(10, 600), background: step.badgeColor, color: "#fff", borderRadius: 0, padding: "1px 5px" }}>
                 {step.badge}
               </span>
             </div>
