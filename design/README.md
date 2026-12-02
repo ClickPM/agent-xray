@@ -1,22 +1,50 @@
-# 设计稿存档
+# 设计稿存档(v2 · spacexsi 设计系统)
 
-来源:Claude Design 项目(claude.ai/design,项目名「Agent X-Ray 设计完成」,id `1a257a60-2f83-4795-9535-1d5a4677f21f`)。
+来源:Claude Design 项目导出(2026-12-02 R-V2 整站视觉升级为 **v2 · spacexsi 设计系统**,**v1 原稿存档于 git 提交 `fc18a63`**)。
+
+> **边界说明**:站点访客功能唯一边界 = **桌面**画板 `1a–1g` + `2a–2v`(29 块)+ **移动端**画板 `4a–4z` + `5a–5d`(30 块)+ 可交互原型。**DS 01–03 三份文件只是视觉系统与规范参考,不是功能边界**;v2 保留 v1 全部结构、尺寸与交互状态,仅替换视觉层并将 Notes 首页(`2a` / `4k`)重做为图文块。
+
+## 文件清单与页面分组
+
+(`canvas.json` 不入库,页面 / 画板分组如下表;既有文件保持 v1 原文件名不变,以保证仓库内所有既有引用有效。)
+
+### 设计系统(DS 01–03 · 视觉规范参考,非功能边界)
 
 | 文件 | 角色 |
 |---|---|
-| `Agent Runtime Workbench.dc.html` | **静态画板集(终稿,20 块)**:1a–1e Runtime 工作台(主屏 Timeline / 事件详情 / Chain View / Lifecycle Map / 空状态)、**1f–1g Tools 工具面板**(列表 / 展开 `web_search`;2026-09-02 新增)、2a–2e Notes/About(教程库首页 / 系列目录 / 文章阅读 / RSS 弹层 / 关于页)、**2f–2h Skills 技能库**(首页 / 详情页 SKILL.md 预览态 / 详情页 Python 文件预览态;2026-09-03 新增)、**2i–2k 加载态与错误态**(Skill 详情页加载 / Notes 章节页加载 / 错误态 A 出错 B 找不到;2026-09-03 新增)、**2l–2m 会话区一轮完成态**(处理过程折叠行 / 折叠行展开 + 卡片展开;2026-09-03 新增),实现时逐画板对照。**2026-09-08(R-CROSSLINK)只给 `1b` 加了一块「详情卡链接裁定」注释面板**(图形一个像素没动),画板数仍是 20 |
-| `Agent X-Ray Prototype.dc.html` | **可交互原型**:单页状态机(Runtime/Notes/Series/Article/**Skills/Skill**/About **七**屏 + RSS 弹层 + 运行时面板**四** tab 切换 + Tools 面板逐工具展开/收起 + **Skill 详情页目录树点选切换预览、安装命令与文件两处 copy**),`data-dc-script` 里含全部演示数据与交互逻辑——**主站实现的首要参照** |
-| `Agent X-Ray Mobile - Runtime.dc.html` | **移动端画板集 · Runtime(终稿,14 块)**:`4a` 空状态 / `4b` 对话进行中 / `4c` 一轮完成折叠态 / `4d` 折叠行展开 + 卡片展开 / `4e` 运行时 Sheet · Timeline(medium detent)/ `4f` 事件详情(large)/ `4g` Chain View / `4h` Lifecycle Map / `4i` Tools / `4j` 会话列表 Sheet;**`4v` 追问预填(Sheet 收起 + 输入框带文本 + 键盘弹起)/ `4w` 卡片 ↔ Timeline 双向定位(两屏并列)**,并给 `4f` 加了一块注释面板(图形不动);2026-09-08 新增(R-CROSSLINK)。**`4y` 正文里的六种信息卡片(三屏:stat 两列 + kv 收起 + table 横滚 / compare 堆叠 / list + tabs 分段控件 + 卡底胶囊)/ `4z` 卡片流式骨架 · 回落代码块 · 交互态三连(对位 2t)**,2026-09-09 新增(R-CARDS)。2026-09-07 新增(R-MOBILE) |
-| `Agent X-Ray Mobile - Notes Skills About.dc.html` | **移动端画板集 · 其余(终稿,12 块)**:`4k` Notes 首页 / `4l` 系列目录 / `4m` 章节阅读 / `4n` 本章目录 Sheet + RSS Sheet / `4o` Skills 首页 / `4p` Skill 详情 SKILL.md / `4q` 代码文件 + 文件树 Sheet / `4r` About / `4s` 加载骨架 / `4t` 错误态 A·B·断网 / `4u` 载体适配四态;**`4x` 章节阅读 · 「在 Runtime 里聊这一章」入口**(2026-09-08 新增,R-CROSSLINK)。2026-09-07 新增(R-MOBILE) |
-| `Agent X-Ray Source.dc.html` | **桌面画板集 · Source 源码 tab(终稿,3 块)**:`2n` Source 首页(`/source` · README 态)/ `2o` 代码文件态(`/source/apps/api/agent/tools.ts`,copy 已按下)/ `2p` 文件加载态(骨架对位 2o)。2026-09-08 新增(R-SOURCE)。**放新文件**是因为 `Agent Runtime Workbench.dc.html` 离 256 KiB 截断线只剩十几 KB;后者本次只改导航条(20 块四格 → 五格) |
-| `Agent X-Ray Crosslink.dc.html` | **桌面画板集 · 跨栏跨页联动(终稿,2 块)**:`2q` 追问预填 + 卡片 ↔ Timeline 双向定位(工具行详情卡右上并排两条链接 / 会话区展开体底部一条链接 / 输入框已带追问文本)/ `2r` Notes 章节页「在 Runtime 里聊这一章」入口(方案 A:meta 行末尾文本链接)。2026-09-08 新增(R-CROSSLINK)。**放新文件**是因为 `Agent Runtime Workbench.dc.html` 离 256 KiB 截断线只剩十几 KB |
-| `Agent X-Ray Cards.dc.html` | **桌面画板集 · 会话区信息卡片(终稿,2 块)**:`2s` 助手正文里的六种信息卡片(一轮已完成态的会话区,顺序 stat → kv(collapsed 收起态)→ table(`sortable`,第二列降序)→ list(有序,两项带 note)→ compare(3 列 × 6 行)→ tabs(胶囊单选 + 卡底 2 条链接 + 1 枚 ghost 动作按钮))/ `2t` 流式骨架(段①整屏:发送按钮转圈 + 右栏末行扫光 + 卡片骨架同一时刻)· 回落成普通代码块(段②)· 交互态三连(段③:tabs 切到第二页 / 表头升序 / collapsed 卡点开)。2026-09-09 新增(R-CARDS)。**放新文件**是因为 `Agent Runtime Workbench.dc.html` 离 256 KiB 截断线只剩 9 KB |
-| `Agent X-Ray Cards 2.dc.html` | **桌面画板集 · 会话区 UI 组件 2.0(终稿,2 块)**:`2u` 两种可回传卡(choice / form)+ 位置①(折叠行之后、正文之前)+ 单选点选项即发送后的锁定态与紧随的访客气泡,下方八块标本(单选未发送 / 多选未选 submit 禁用 / 多选选中两项 / 多选锁定 + 气泡 / form 必填未填 / form 全填 / form 锁定 + 气泡 / busy / 流式骨架)/ `2v` 静态 HTML 组件的沙箱帧 + 位置②(最后一段正文之后),标本:流式骨架(按声明高度立住)/ 回落代码块 / 高度夹取(900 → 480、100 → 160)/ 一轮两个组件 / 主题态说明。2026-09-09 新增(R-CARDS-2)。**放新文件**是因为 `Agent Runtime Workbench.dc.html` 离 256 KiB 截断线只剩 9 KB |
-| `Agent X-Ray Mobile - Runtime 2.dc.html` | **移动端画板集 · Runtime 2(终稿,2 块)**:`5a` 两种可回传卡(十屏:锁定单选卡主体 / 单选未发送 / 多选未选 / 多选选中 / 多选锁定 / form 未填 / form 全填 / form 锁定 / 键盘弹起 / busy)/ `5b` 沙箱帧(四屏:帧主体 358×320 / 骨架 / 回落 / 夹取与两组件)。2026-09-09 新增(R-CARDS-2);**`5x` 号段从此启用**。**放新文件**是因为 `Agent X-Ray Mobile - Runtime.dc.html` 离截断线只剩 27 KB |
-| `Agent X-Ray Mobile - Shell.dc.html` | **移动端画板集 · 壳层(终稿,2 块)**:`5c` 一级页顶部(三屏:About 滚到顶「状态栏之下没有任何条」/ About 滚过大标题后玻璃条淡入、条内 17/600 左对齐页名 / Notes 首页滚到顶、RSS 回大标题行右端,附「滚动后 RSS 进条」的 1:1 构造图)/ `5d` 屏底(三屏:Tab Bar 贴真正的屏底 / 收起后整条滑出屏外零残条 / About 页尾备案两行,附页尾两行的 1:1 构造图)。2026-09-10 新增(R-MOBILE-2)。**载体是 standalone 与普通移动浏览器** —— `4a`–`4u` 那条「微信导航栏 44 · 不可控」占位在这两块里**不画**,可视高 708 → 752 |
-| `support.js` | Claude Design 画布运行时(解析 `<x-dc>` 模板、挂载 React)。仅本地打开 .dc.html 预览时需要,实现不依赖它 |
+| `Agent X-Ray DS 01 - Foundations.dc.html` | **DS 01 · 基础**(§01 六条设计原则 / §02 色彩系统 / §03 字体排版) |
+| `Agent X-Ray DS 02 - Components.dc.html` | **DS 02 · 布局与组件**(§04 间距·发丝线网格·容器 / §05 按钮·Eyebrow·Chip·导航·图文块 A/B/C·统计格·内核·移动外壳·骨架) |
+| `Agent X-Ray DS 03 - Imagery.dc.html` | **DS 03 · 图像 / 动效 / v1→v2 映射**(§06 四个生成式图族 / §07 动效 / §08 v1→v2 token 逐项映射表) |
 
-> **画板增删记录**(画板编号只增不改,与 CLAUDE.md 硬性规则同一约定):
+### v2 · 桌面(`1a–1g` + `2a–2v` 共 29 块 + 可交互原型)
+
+| 文件 | 角色 |
+|---|---|
+| `Agent Runtime Workbench.dc.html` | **静态画板集(v2,20 块,269,228 B)**:`1a–1e` Runtime 工作台 / `1f–1g` Tools 工具面板 / `2a–2e` Notes/About(**`2a` 重做为图文块**)/ `2f–2h` Skills 技能库 / `2i–2k` 加载态与错误态 / `2l–2m` 会话区一轮完成态 |
+| `Agent X-Ray Source.dc.html` | **桌面画板集 · Source 源码 tab(v2,3 块,73,354 B)**:`2n` Source 首页(`/source` · README 态)/ `2o` 代码文件态 / `2p` 文件加载态 |
+| `Agent X-Ray Crosslink.dc.html` | **桌面画板集 · 跨栏跨页联动(v2,2 块,36,156 B)**:`2q` 追问预填 + 卡片 ↔ Timeline 双向定位 / `2r` Notes 章节页「在 Runtime 里聊这一章」入口 |
+| `Agent X-Ray Cards.dc.html` | **桌面画板集 · 会话区信息卡片(v2,2 块,56,438 B)**:`2s` 六种信息卡片 / `2t` 流式骨架 · 回落代码块 · 交互态三连 |
+| `Agent X-Ray Cards 2.dc.html` | **桌面画板集 · 会话区 UI 组件 2.0(v2,2 块,76,028 B)**:`2u` 可回传卡 `choice` / `form` / `2v` 静态 HTML 沙箱帧 |
+| `Agent X-Ray Prototype.dc.html` | **可交互原型(v2,112,966 B)**:单页状态机(Runtime/Notes/Series/Article/Skills/Skill/About 七屏 + RSS 弹层 + 右栏四 tab 切换 + Tools 展开 + Skill 目录树预览),`data-dc-script` 含全部演示数据(含 `ASSET` 封面表)与交互逻辑 |
+
+### v2 · 移动(`4a–4z` + `5a–5d` 共 30 块)
+
+| 文件 | 角色 |
+|---|---|
+| `Agent X-Ray Mobile - Runtime.dc.html` | **移动端画板集 · Runtime(v2,14 块,237,047 B)**:`4a–4j` 空状态至会话列表 / `4v–4w` 追问预填与双向定位 / `4y–4z` 移动端六种信息卡片与骨架回落 |
+| `Agent X-Ray Mobile - Notes Skills About.dc.html` | **移动端画板集 · 其余(v2,12 块,204,314 B)**:`4k` Notes 首页(**重做为图文块**)/ `4l–4u` 系列·章节·目录·Skills·About·骨架·错误·载体适配 / `4x` 章节页「在 Runtime 里聊这一章」 |
+| `Agent X-Ray Mobile - Runtime 2.dc.html` | **移动端画板集 · Runtime 2(v2,2 块,126,698 B)**:`5a` 可回传卡 / `5b` 静态 HTML 沙箱帧 |
+| `Agent X-Ray Mobile - Shell.dc.html` | **移动端画板集 · 壳层(v2,2 块,53,867 B)**:`5c` 一级页顶部两态 / `5d` 屏底 Tab Bar 两态 + About 页尾备案行 |
+
+### 运行时与图像资源
+
+| 路径 | 角色 |
+|---|---|
+| `_runtime/` | Claude Design 导出运行时(`react.js`、`react-dom.js`、`support.js`)。所有 13 份 `.dc.html` 已改为通过 `./_runtime/*` 本地引用,替代原根目录 `support.js`(原 `design/support.js` 已删除);仅本地预览时需要,主站实现不依赖它 |
+| `assets/` | 15 张生成式点阵 / 线框 / 轨道封面与头图 PNG(用于 DS 01–03、Workbench `2a`、Mobile `4k` 与 Prototype) |
+
+> **v1 历史画板增删记录(2026-08-28 – 2026-09-10 留档;v1 原稿完整存档于 git `fc18a63`)**:
+> _(以下记录的是 v1 阶段历次扩充画板时的产品裁定与几何/交互细节;v2 沿用全部功能边界、编号与交互裁定,视觉 token 与 Notes 首页图文块按 DS 01–03 及 v2 画板覆盖)_
 > - `3a–3e`(管理后台 /admin 五页)于 2026-08-31 裁定废弃(管理功能改由无前端界面的 MCP 管理服务承担,见 ROUNDS.md R6),**2026-09-02 从画布删除**;`3x` 号段作废,不再复用。
 > - `1f–1g`(Tools 工具面板)于 2026-09-02 新增:访客在 Timeline 里看得到 `tool_call`,却无处得知这个 agent 有哪些工具、吃什么参数、吐什么结果。面板是**只读**的能力说明(名称 / 中文标签 / 描述 / 入参 JSON Schema / 输出形态 / 工具分组),不含启停开关、日限额与 provider 名——那些是服务端配置,不对访客公开。
 > - **`2f–2h`(Skills 技能库)于 2026-09-03 新增**:所有者裁定加**第四个顶部 tab「Skills」**,分享自己写的与精选的第三方 skill(Claude Code / Codex 通用的 `SKILL.md` 目录包)。三块画板:`2f` 首页(按用途四分类的卡片列表;卡片 = 等宽 skill 名 + 「自研 / 精选」描边微徽标 + 一句话中文描述 + 出处与文件数的元信息行;页脚两行:统计 + 「skill = 一个目录」的解释),`2g` 详情页(面包屑 / 等宽 22px 大标题 + 徽标 / 右上 `GitHub ↗` 与 `下载 zip` 两枚 ghost 按钮 / `INSTALL` 面板一行 `npx skills add <owner>/<repo> --skill <name>` + copy / 下半左栏 240px 粘性目录树 + 「本页目录」/ 右栏文件预览卡,默认打开 `SKILL.md`:frontmatter 键值块 + 按 2c 排版的 markdown 正文),`2h` 同一页点选 `scripts/review.py` 的状态(带行号列的代码视图,「本页目录」消失,安装命令 copy 处于 `copied` 态)。既有 12 块画板的导航条同步改成**四格**(Runtime · Notes · Skills · About),每格样式不变。**范围说明**:整个 tab 只读——没有搜索 / 筛选、没有点赞评论、不显示安装量;卡片上不放按钮(复制 / 下载都在详情页)。实现轮次:ROUNDS.md R-SKILLS。
@@ -118,32 +146,74 @@
 >   **合并口径**:纯新增文件,直接落盘、无三方合并;既有九份一个字节没碰(`support.js` 本轮未重拉 —— 前两次拉稿 md5 均一致,且新增文件不依赖新的运行时特性)。
 >   提示词 `rounds/round-mobile2/design-prompt.md`;实现轮次:ROUNDS.md R-MOBILE-2(2026-09-10 开工,分支 `round-mobile2`)。
 >
-> **⚠️ 单文件 256 KiB 硬上限(2026-09-07 实测撞线,下次扩画板前必读)**:DesignSync `get_file` 的上限是
-> 262,144 字节,**超了静默截断、不报错**。移动端 21 块最初画在一份文件里,拉下来正好 262,144 字节、
-> 末尾断在属性中间、`</x-dc>` 与 `</html>` 都没有、`<div>` 开合差 7 个 —— `4a–4t` 完整而 `4u` 只到一半。
-> 拆成两份文件后重拉,两份分别 132,859 / 186,339 字节,四项判据(字节数 / 闭合标签 / div 开合 / 画板数)全过。
-> **桌面 `Agent Runtime Workbench.dc.html` 现为 252,962 字节(2026-09-08 R-CROSSLINK 给 1b 加注释面板后),离上限只剩 9 KB —— 下次给桌面加画板前必须先拆文件**
-> (R-SOURCE 的 `2n–2p`、R-CROSSLINK 的 `2q–2r`、R-CARDS 的 `2s–2t` 都已经是放新文件了;**连给既有画板加注释都要先算字节数**)。
-> 移动端两份现为 **234,371**(`- Runtime`,R-CARDS 追加 `4y` / `4z` 后,**离上限只剩 27 KB —— 下次给移动 Runtime 加画板前也必须先拆文件**)/ 198,838 字节(`- Notes Skills About`,仍有余量)。
-> R-CARDS-2 据此把四块画板全放进两份新文件:`Agent X-Ray Cards 2.dc.html` 75,355 字节、`Agent X-Ray Mobile - Runtime 2.dc.html` 125,528 字节(2026-09-09),两份都还有大量余量,下一轮桌面 / 移动 Runtime 的新画板优先追加到它们里。
-> R-MOBILE-2 同样放新文件:`Agent X-Ray Mobile - Shell.dc.html` 53,144 字节(2026-09-10)—— `- Notes Skills About` 当时 198,838 字节、离上限只剩 63 KB,而一块移动画板约 27 KB,两块并列的更多,所以不追加。
-> 拉稿后一律先验那四项,齐了才算拿到稿。
->
-> **与云端稿的合并口径(2026-09-03 实操记录,下次拉稿照此)**:本地两份 `.dc.html` 在 2026-09-02 之后有三处**本地**优化——Timeline 进行中行的波浪扫光(`omWaveSweep`,提交 `9dd0c89`)、发送按钮生成期间转圈禁用(`omSpin`,同一提交)、文章页阅读进度线的示意注释(`d2a87d0`)——而云端 Claude Design 项目是从更早的 `16a82bd`(R-TOOLS 收 1f–1g 那版)上加的 Skills 画板,**不含这三处**。所以**没有用云端稿覆盖本地**,而是以 `16a82bd` 为 base 做三方合并(`git merge-file`,两份文件零冲突;云端 Workbench 相对 base 是纯增量,Prototype 相对 base 只改了 tab 占位数 / state 初值 / navTabs 三行):本地三处优化全部保留,云端新增(2f–2h、四格 tab、原型 Skills 两屏与交互逻辑)全部并入。`support.js` 两边 md5 一致未动。**同日收尾:合并稿已经 DesignSync 写回云端项目**(两份 `.dc.html`,写回后再拉一次比对 md5 完全一致),**云端从此是正本、与本地一字不差**。之后的口径:本地 `design/` 只拉不改——想改设计稿去画布上改,或改完立刻写回;拉新稿时先跑 `diff "design/<文件>" "<新稿>" | grep -c '^<'`,为 0(新稿没丢本地任何一行)就直接覆盖,不为 0 说明两边又分叉了,才回到上面的「找 base → `merge-file` → 核验」。
+> **⚠️ 单文件 256 KiB 硬上限(2026-09-07 实测撞线;2026-12-02 R-V2 复核)**:DesignSync `get_file` 的上限是
+> 262,144 字节,**超了静默截断、不报错**。
+> **v2 的 `Agent Runtime Workbench.dc.html` 为 269,228 字节**,已超过 256 KiB 截断线——本次通过 Claude Design **zip 导出**获得完整文件(`</x-dc>`=1、`</html>`=1、`<div>` 1148/1148 全配平),保持原样入库、不拆分;后续若经 DesignSync 回写/重拉前必须先由所有者拆分文件。其余 12 份 `.dc.html` 均在 256 KiB 以内(`Mobile - Runtime` 237,047 B / `Mobile - Notes Skills About` 204,314 B)。拉稿/导入后一律先验四项判据:字节数 / `</x-dc>` 与 `</html>` / `<div>` 开合 / 画板数。
 
-本地预览:直接用浏览器打开任一 `.dc.html`(同目录需有 `support.js`;需联网加载 React CDN 与 Google Fonts)。**注意别用 IDE 的预览面板**:它会把文件转成 `data:` URL,相对路径的 `./support.js` 因此加载不到,页面显示的是未展开的 `{{...}}` 模板原文(2026-09-02 实测)。
+## 本地预览
 
-设计 token 速查(与实现共用):
+所有 `.dc.html` 已从 `./_runtime/` 加载本地运行时(`react.js`、`react-dom.js`、`support.js`)与 `./assets/*` 图像资源(原根目录 `support.js` 已删除)。请起本地静态服务器通过 HTTP 打开(例如 `cd design; python -m http.server 8765`,需联网加载 Google Fonts 中的 `Geist` / `Geist Mono`)。**注意别用 IDE 预览面板或 `file://` 直接打开**:`data:` URL 或部分浏览器的本地安全策略会阻断 `./_runtime/*` 脚本执行。
 
-- 画布:`#ffffff` 底 / `#f5f5f5` 面板 / `#eeeeee` hover / `#e8e8e8` 选中 / `1px #e0e0e0` 边框
-- 文字:`#1a1a1a` / `#6b7280` / `#9ca3af`;品牌色 `#2563eb`(hover `#1d4ed8`)
-- 语义:成功 `#16a34a` + `rgba(34,197,94,.04/.25)` 淡染;错误 `#ef4444` + `rgba(248,113,113,.05/.3)` 淡染
-- 事件模式:notify=`#9ca3af` · veto=`#ef4444` · chain=`#2563eb` · takeover=`#f9c22e`
-- 分类点:pm=`#2563eb` · deep-dive=`#16a34a` · engineering=`#f9c22e` · frontier=`#8b5cf6`
-- 工具分组(1f–1g):纯函数组=`#6b7280` · 外呼组=`#2563eb` · 会话绑定组=`#f9c22e`(沿用既有语义色,未新造)
-- Skills(2f–2h,同样未新造 token):分类点沿用 Notes 四色(framework=`#2563eb` · workflow=`#16a34a` · review=`#f9c22e` · writing=`#8b5cf6`);出处微徽标 自研=`#2563eb` · 精选=`#9ca3af`(描边,mono 10px,圆角 4);目录树行高 26 / 每层缩进 12 / 选中行 `#e8e8e8` 底 + 字重 600;代码视图行号列宽 36、mono 11 `#9ca3af`、右侧 1px 边框,高亮只用三个 token:关键字=`#2563eb` · 字符串=`#16a34a` · 注释/docstring=`#9ca3af`;`INSTALL` / `FILES` 小标题 = mono 10px/600 `#9ca3af` 字距 0.08em(同 1g 的 INPUT/OUTPUT)
-- 加载态与错误态(2i–2k,未新造色值):骨架填充 `#eeeeee`,叠在 `#f5f5f5` / `#eeeeee` 面上的条降一档取 `#e0e0e0`;骨架圆角 4 文本条 / 5 小节标题条 / 6 大标题条 / 7 按钮块与卡片;动效只用 `omPulseBg`(全页一两块作锚点)与 `omSpin`(「正在取…」),另有一条纯延迟用的 `omSkeletonIn`(0→1 不透明度,延迟 200ms,不参与视觉语汇);错误态 460px 单列 + 10px 方点(出错 `#ef4444` / 找不到 `#9ca3af`)+ **品牌色实心主按钮 32px/r7**(全站唯一一处实心按钮,由 2k 定为出口层级)+ 12px `#6b7280` 次级文字链
-- 会话区一轮完成态(2l–2m,未新造色值):折叠行 13px/1.7 `#6b7280`(hover `#2563eb`)+ 行首 12px 箭头(stroke `#9ca3af`,› 收起 / ˅ 展开)+ 行尾 6px `#ef4444` 圆点(有工具出错或被拦截时);展开区左侧 1px `#e0e0e0` 竖线 + 左内边距 14,内部沿用会话区节奏(项间距 14、正文 14/1.7、卡片解剖与 1a 一字不差);卡片展开体紧贴卡下 4px、r6 + `rgba(0,0,0,.03)` 底 + 与卡片同色的 1px 描边(错误 `rgba(248,113,113,.3)` / 成功 `rgba(34,197,94,.25)`),`INPUT` / `RESULT` 小标题 mono 10/600 `#9ca3af` 0.08em,正文 mono 11/1.6 每段 `max-height:106px`(6 行)`overflow:hidden` 超出接 `…(已截断)`,RESULT 出错时字色 `#ef4444`;卡片箭头收起 ˅ / 展开 ˄;展开 / 收起不做动画
-- Source 源码 tab(2n–2p,未新造 token):目录树宽 264(2g 是 240)、行高 26 / 每层缩进 12 / 目录行 12px 箭头(› 收起 / ˅ 展开,stroke `#9ca3af`,与 2l–2m 同一枚)/ 文件行留 12px 箭头位 / 文件行尾 11px `#9ca3af` 体积 / 选中行 `#e8e8e8` + 600;页头 = 面包屑 12px `#9ca3af`(链接段品牌色)+ mono 22/650 标题 + `MIT` 描边微徽标 + 13px `#6b7280` 一句话 + mono 11 `#9ca3af` meta 行 + 右上 ghost `GitHub ↗`;预览卡头部条与代码视图照 2g/2h,**长行只在代码列一个 `overflow-x:auto` 容器里横滚**(36px 行号列钉住,行高写死 20.4px = 12×1.7);页脚一行 12px `#9ca3af` 行高 1.9;加载态照 2i 规则,`omPulseBg` 只给 22px 标题条与代码区第一行
-- 圆角:4 微徽标 / 5 小按钮 / 6–7 卡片 / 8 弹层 / 12 用户气泡;等宽字体 JetBrains Mono
-- 动画:`omPulseBg`(Lifecycle 活跃节点脉动,1.8s)/ `omWaveSweep`(Timeline 进行中行自左向右扫光,1.8s)/ `omSpin`(发送按钮生成期间转圈,0.8s);Timeline 色条宽度 `min(198, max(4, round(sqrt(ms)*11)))`
+## v2 设计 token 速查(以 DS 01 / DS 02 / DS 03 为准)
+
+- **中性色 (Neutrals)**:
+  - `#F4F5F6` (`paper`: 页面底 · 侧栏底 · 导航条底)
+  - `#FFFFFF` (`white`: 卡片 · 输入框 · 弹层 · 外链按钮底)
+  - `#EAEBEB` (`mist`: hover · 数值 chip · 骨架填充)
+  - `#E0E1E2` (`slate`: 发丝线 1px 边框/网格缝 · 次按钮底 · 选中导航 tab 底)
+  - `#D2D4D5` (`graphite`: 次按钮 hover · 虚线注释)
+  - `#D5D9E2` (`dove`: 列表选中行)
+  - `#7D8187` (`fog`: 三级文字 · mono meta · 禁用按钮文字 · 代码注释)
+  - `#626366` (`secondary`: 二级文字 = 黑 60%)
+  - `#000000` (`primary`: 正文 · 主按钮实底)
+- **强调色与深色面 (Accent)**:
+  - `#0055FF` (`cobalt`: eyebrow · 链接 · 选中 · `chain` 模式 · 关键字高亮;hover `#0044CC` `cobalt-hover`)
+  - `#FF1A1A` (`signal`: 分区标题发丝线起点 10×2 刻度 · 「最新」标记 · Logo 角标)
+  - `#0A1626` (`midnight`: 深色面板冷底)/ `#272727` (`charcoal`: 深色高亮条 · 深底次按钮)/ `#121212` (`codeblock`: 深色代码块)
+- **语义 · 栏目 · 事件模式**:
+  - 成功 `#16A34A` (`success`,兼 `deep-dive` 栏目 · 代码字符串高亮)+ `rgba(34,197,94,.04/.25)` 淡染
+  - 错误 `#EF4343` (`error`,兼 `veto` / 拦截)+ `rgba(248,113,113,.05/.3)` 淡染
+  - 警告 `#E7B008` (`warning`,兼 `takeover` · `engineering` 栏目)
+  - 暮紫 `#6C28D9` (`dusk`,兼 `frontier` 栏目)
+  - 点阵辅助 `#9CB8DD` (`breeze` 冷色点阵)/ `#FFD085` (`dawn` 暖色点阵高光)
+  - 栏目色 (Notes / Skills):`pm=#0055FF` · `deep-dive=#16A34A` · `engineering=#E7B008` · `frontier=#6C28D9`
+  - 事件模式 (Timeline):`notify=#7D8187` · `veto=#EF4343` · `chain=#0055FF` · `takeover=#E7B008`
+  - 工具分组 (1f–1g):纯函数组=`#626366`/`#7D8187` · 外呼组=`#0055FF` · 会话绑定组=`#E7B008` · 沙箱执行组=`#6C28D9`
+- **字体与字重 (Typography,DS 01 §03)**:
+  - 无衬线:`'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif`
+  - 等宽:`'Geist Mono', ui-monospace, monospace`(替代 v1 JetBrains Mono)
+  - 标题字重:**500**(Display XL 56/64 · Display 32/40 · Heading 24/32 · Title 16/24 · UI 14/20 均用 500;仅 `NEW` 徽标等微小计数用 600;不再使用 650/700)
+  - Markdown 正文 `15px / 1.8` 保留
+- **圆角与按钮语汇 (DS 01 §01 · DS 02 §05)**:
+  - **全站零圆角**(`border-radius: 0`),所有容器、按钮、徽标、卡片、Sheet 一律直角;仅真圆元素(状态点 50%、头像、Home Indicator、spinner)保留圆角
+  - **三种按钮**(30 高 · 14/500 · 直角):主按钮 `#000000` 实心 + 白字 / 次按钮 `#E0E1E2` 软底无描边 / 外链按钮 `#FFFFFF` + `1px #E0E1E2` 框;禁用态文字降为 `#7D8187`、底色不变
+  - **导航条**:44 高 `#F4F5F6` (`paper`)底 + `1px #E0E1E2` 底边;18px Logo 标(黑方块 + 白斜扫描线 + `#FF1A1A` 右下角标);纯文字 tab(选中 `#E0E1E2` 底 + 500,未选 `#626366`,hover `#0055FF`)
+- **Notes 图文块与图像族 (DS 02 §05 · DS 03 §06)**:
+  - A 标准图文块(16:9 封面 + chip + 标题 + 描述 + 更新时间 / `阅读 ›`)· B 横版精选(占两列 1.35:1 + `FEATURED` 黑标 + 黑色主按钮)· C 深图压标题(标题移图上垫 `#000000` 高亮条,用于 `engineering` 深底图族)
+  - 四个生成式图族:`pm` 粒子波带 / `deep-dive` 等轴线框 / `engineering` 点阵地形 / `frontier` 轨道与等高线;图上文字垫实色高亮条,不直接压图
+- **动效 (DS 03 §07)**:
+  - `ease-settle = cubic-bezier(.22, 1, .36, 1)`(用于 Sheet / 弹层等入场,v1 规定不做动画的展开仍不做);默认过渡 `150ms`(仅 `color` / `background`);`omPulseBg`(1.8s)· `omWaveSweep`(1.8s,换 `#0055FF` 钴蓝)· `omSpin`(0.8s,保留圆形)
+  - Timeline 色条宽度公式保持:`min(198, max(4, round(sqrt(ms)*11)))`
+
+## v1 → v2 映射摘要(DS 03 §08)
+
+| 用途 | v1 | v2 |
+|---|---|---|
+| 页面底 | `#FFFFFF` | `#F4F5F6` (`paper`) |
+| 卡片 / 面板 | `#F5F5F5` | `#FFFFFF` (`white`) |
+| hover | `#EEEEEE` | `#EAEBEB` (`mist`) |
+| 选中行 | `#E8E8E8` | `#D5D9E2` (`dove`) |
+| 边框 · 发丝线 | `#E0E0E0` | `#E0E1E2` (`slate`) |
+| 正文 | `#1A1A1A` | `#000000` |
+| 二级文字 | `#6B7280` | `#626366` |
+| 三级文字 | `#9CA3AF` | `#7D8187` (`fog`) |
+| 品牌色 / hover | `#2563EB` / `#1D4ED8` | `#0055FF` (`cobalt`) / `#0044CC` |
+| `takeover` / `engineering` | `#F9C22E` | `#E7B008` (`warning`) |
+| `frontier` | `#8B5CF6` | `#6C28D9` (`dusk`) |
+| 实心主按钮 | `#2563EB` 实心 | `#000000` 实心 |
+| ghost 按钮 | `#EEEEEE` + 描边 | `#E0E1E2` 软底无描边(外链按钮白底发丝线框) |
+| 圆角 `r4–r20` | 4 / 5 / 6 / 7 / 12 / 16 / 20 | `0`(圆点 50% / spinner / Home Indicator 保留) |
+| 等宽 / 无衬线字体 | `JetBrains Mono` / 系统栈 | `Geist Mono` / `Geist → PingFang SC` |
+| 标题字重 | `650 / 700` | `500` |
+| 顶部导航 tab | 胶囊分段控件 | 纯文字 tab + `slate` 选中底 |
+| Notes 卡片 | 纯文字灰块 | 图文块(`2a` / `4k` 手工重做) |

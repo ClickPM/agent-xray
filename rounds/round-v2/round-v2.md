@@ -1,0 +1,99 @@
+# Round V2 — 整站前端 v2(spacexsi 设计系统)换肤
+
+> 状态:进行中
+
+## 所有者裁定
+
+> 2026-12-02 所有者裁定原话:「将新版 v2 的设计稿写入项目内;替换整体前端为 v2 版本设计稿,含网页端和移动端」。
+
+- 本轮是 `CLAUDE.md` 规则 7(样式零改动)的**授权例外**:样式 / 布局 / `className` / design token / 字体 / 图标允许按 v2 替换,仅限改到与 v2 对应画板一致,R-V2 收口后规则 7 对 v2 画板照常生效。
+- 严格遵守 `CLAUDE.md` 规则 8:**不新增任何产品功能**,画板数量与编号不变(桌面 `1a–1g` + `2a–2v` 共 29 块、移动 `4a–4z` + `5a–5d` 共 30 块 + 可交互原型;v1 原稿存档于 git `fc18a63`)。
+- `Agent X-Ray DS 01–03` 只是视觉规范参考(色彩/字体/组件/图像/动效/v1→v2 映射表),**不是**功能边界;Notes 首页(`2a` / `4k`)手工重做为图文块(不改后端、不加数据字段)。
+- 不碰 `apps/api`、`deploy/`、`runner/`、`tools/` 及任何后端 / MCP / 安全相关代码;不新增 `package.json` 依赖;绝不触碰工作区未提交的 `.claude/cursor-review.ps1`、`docs/review-workflow.md`、`.claude/settings.local.json`。
+
+## 目标
+
+将 v2 设计稿(`13` 份 `.dc.html` + `assets/` + `_runtime/`)入库 `design/`,并将 `apps/web` 全站前端(桌面端 + 移动端)完整替换为 v2(spacexsi 设计系统)视觉表现,通过全量类型/单测/构建/全端验证与独立审查缺陷门禁。
+
+## 前置
+
+- 基于 `main` (`fc18a63`,已含 `R-NOTES-RICH` 与 `R-PI-UPGRADE`)开出分支 `round-v2`。
+- v2 导出源(`v2-*.dc.html`、`v1-*.dc.html` 对照、`Main.dc.html`、`DS-Components.dc.html`、`DS-Imagery.dc.html`、`assets/`、`_runtime/`)已就位。
+
+## Worker 分工与交付物
+
+| Worker | 职责与画板范围 | 拥有文件 |
+|---|---|---|
+| `design` | `design/` 入库与四项校验 + 本轮文档(`round-v2.md` / `ROUNDS.md` / `CLAUDE.md` / `design/README.md`) | `design/*`、`CLAUDE.md`、`ROUNDS.md`、`rounds/round-v2/round-v2.md` |
+| `tokens` | CSS 拆分(A1)+ 基础 tokens/字体(`Geist` + `Geist Mono` 自托管,删 `JetBrainsMono`)/ Logo(`XrayMark` + `icon.svg` + PNG)/ 共享基础组件(直角、字重 500、三语汇按钮、纯文字导航 tab) | `apps/web/app/globals.css`、`app/layout.tsx`、`app/error.tsx`、`app/(site)/{layout,error,not-found}.tsx`、`app/manifest.ts`、`app/icon.svg`、`app/apple-icon.png`、`app/fonts/*`、`public/icon-*.png`、`scripts/generate-icons.mjs`、`components/{ui,GlobalNav,XrayMark,SiteFooter,Skeleton,StatusScreen,NotFoundScreen,Markdown,CodeBlock,PlantUmlBlock}.tsx`、`lib/{styles,highlight}.ts` |
+| `runtime` | 桌面 `1a–1g`、`2l–2m`、`2q–2r`、`2s–2v`;移动 `4y–4z` / `5a–5b` 卡片 CSS;R-PI-UPGRADE 无稿交互按 v2 token 收口 | `apps/web/components/workbench/*`、`components/{ChatFence,XrayCard,XrayHtml,Beacon,ComposerContext}.tsx`、`app/(site)/page.tsx`、`app/styles/runtime.css` |
+| `content` | 桌面 `2a–2k`、`2n–2p`;移动版式 `4k–4u`、`4x`;Notes 首页(`2a` / `4k`)图文块重做与 15 张封面图落地、封面映射与回落单测 | `apps/web/app/(site)/{notes,skills,source,about}/**`、`components/{notes,skills,source}/*`、`components/ReadingProgress.tsx`、`app/styles/content.css`、`public/covers/*`、`lib/notes-cover.ts`、`lib/notes-cover.test.ts` |
+| `mobile` | 移动外壳与移动 Runtime(`4a–4j`、`4v–4w`、`5c–5d` 及 `4k–4x` 外壳部分):保留材质/44 命中/玻璃、去圆角、黑实心主操作、直角白卡+发丝线分组列表 | `apps/web/components/mobile/*`、`lib/use-mobile.ts`、`lib/use-keyboard-inset.ts`、`app/styles/mobile-shell.css` |
+| `verifier` | 全量门禁检验(`tsc`、`bun test`、`next build`、`dev.ps1 test`、v1 残留 grep、diff 范围审计)与独立代码审查(`cursor-review.ps1`)调度及结论收集 | 只检不改 |
+| `visual` | 本地起服务(1440 / 390 宽)逐页截屏对照 v2 `.dc.html` 画板 | 只检不改 |
+
+## 无稿推导项(待对应 worker 定稿后回填)
+
+1. **深色模式 token(待 `@tokens` 定稿后回填)**
+   - 设计稿仅含浅色画板,深色模式按 v2 原则推导并保留(初拟参考:`bg #121212`、`panel #1C1C1C`、`hover #272727`、`selected #2F3440`、`border #2E2F31`、`text #F4F5F6`、`muted #A0A3A8`、`dim #7D8187`、`accent #4D88FF`、`accent-hover #7AA5FF`,按对比度微调)。
+   - _最终定稿表:待 `@tokens` 提交后回填_。
+2. **Notes 封面映射与确定性回落规则(待 `@content` 定稿后回填)**
+   - 基于 `v2-Workbench` `2a` / `v2-Mobile` `4k` 的 `renderVals` 建立「系列(slug / 系列名)→ 封面图」映射表;未命中新系列由栏目决定图族(`pm` 粒子波 / `deep-dive` 等轴线框 / `engineering` 点阵地形 / `frontier` 轨道),同族内由系列 slug 稳定哈希选图。
+   - _最终定稿规则:待 `@content` 提交后回填_。
+3. **Notes `FEATURED`(B 形态)选取规则(待 `@content` 定稿后回填)**
+   - 初拟:系列数 `>= 4` 的栏目将第一张卡渲染为 B 横版精选(对齐画板仅 `deep-dive` 出现);C 形态(深图压标题)用于深底图族(`engineering`)。若与画板数据存在差异以画板为准并注明。
+   - _最终定稿规则:待 `@content` 提交后回填_。
+
+## 验收
+
+| # | 检查 | 命令 / 期望 |
+|---|---|---|
+| 1 | `design/` 完整性与四项校验 | 13 份 `.dc.html` + `assets/`(15 张)+ `_runtime/`(3 个文件)齐全,`design/support.js` 已删除;字节数 / `</x-dc>` 与 `</html>` / `<div>` 开合 / 画板数全过(`Agent Runtime Workbench.dc.html` 269,228 B 超 256 KiB 线已记录) |
+| 2 | 编译、单测与构建 | `cd apps/web; npx tsc --noEmit`、`bun test lib`、`cd apps/web; npx next build`、仓库根 `.\dev.ps1 test` 全通过 |
+| 3 | v1 残留与视觉约束 grep | `apps/web` 中无 v1 残留 hex(`#2563eb` `#1d4ed8` `#f5f5f5` `#eeeeee` `#e8e8e8` `#e0e0e0` `#1a1a1a` `#6b7280` `#9ca3af` `#f9c22e` `#8b5cf6`,深色块与 `PptxPreview` pptx 自身颜色除外)、无 `JetBrains`、`fontWeight: 650/700` 仅限画板明确处、非零 `borderRadius` 仅限真圆(`50%` / `999`) |
+| 4 | 改动范围门禁 | `git diff main...HEAD` 不含 `apps/api`、`deploy`、`runner`、`tools`、`.claude/cursor-review.ps1`、`docs/review-workflow.md`、`.claude/settings.local.json`,且 `package.json` 无新增依赖 |
+| 5 | 独立代码审查 | 按 `docs/review-workflow.md` 跑 `powershell -File .claude\cursor-review.ps1 -Note "R-V2 前端整体换肤,规则 7 授权例外"`,high 级 findings 清零收口 |
+| 6 | 文档与任务卡同步 | `rounds/round-v2/round-v2.md`、`ROUNDS.md`、`CLAUDE.md`、`design/README.md` 全部更新且一致 |
+
+## 禁止
+
+- 严禁实现设计稿没有的新功能(规则 8);不新增后端端点、数据库迁移、MCP 工具或修改后端数据契约。
+- 严禁改动 `apps/api`、`deploy/`、`runner/`、`tools/` 及用户未提交的三份工作区文件(`.claude/cursor-review.ps1`、`docs/review-workflow.md`、`.claude/settings.local.json`)。
+- 严禁向 `package.json` 新增依赖;自托管字体与图像处理均使用既有路径/临时解包。
+- 严禁将 `v1-*.dc.html` 或 `canvas.json` 入库。
+
+## 代码审查
+
+<!-- 完成后回填。审查路由见 CLAUDE.md「开发模式」与 docs/review-workflow.md:
+     独立审查 = cursor CLI + grok 4.6 high(2026-09-10 起;codex 限流暂停),硬失败才降级 /code-review。 -->
+
+- 审查方式:待运行
+- 审查器与模型:cursor CLI `cursor-grok-4.6-high`
+- findings 处理:待回填
+- 结论:待回填
+
+## 失败处理
+
+同一验收项针对性整改后连续 2 次验证仍不过 → 写 `rounds/round-v2/BLOCKED.md`,停下呼人。禁止放宽验收标准自我通过。
+
+## 本轮实测
+
+### `design/` v2 设计稿四项完整性校验(commit `c4456b0`)
+
+| 文件 | 字节数 | `</x-dc>` / `</html>` | `<div` / `</div>` | 画板数(对比 v1) | 备注 |
+|---|---|---|---|---|---|
+| `Agent Runtime Workbench.dc.html` | 269,228 | 1 / 1 | 1148 / 1148 | 20 (`1a–1g`, `2a–2m`) | 超 256 KiB(`262,144` B)线;zip 导出完整保留,未拆;`2a` 重做为图文块 |
+| `Agent X-Ray Source.dc.html` | 73,354 | 1 / 1 | 246 / 246 | 3 (`2n–2p`) | 与 v1 一致 |
+| `Agent X-Ray Crosslink.dc.html` | 36,156 | 1 / 1 | 138 / 138 | 2 (`2q–2r`) | 与 v1 一致 |
+| `Agent X-Ray Cards.dc.html` | 56,438 | 1 / 1 | 223 / 223 | 2 (`2s–2t`) | 与 v1 一致 |
+| `Agent X-Ray Cards 2.dc.html` | 76,028 | 1 / 1 | 334 / 334 | 2 (`2u–2v`) | 与 v1 一致 |
+| `Agent X-Ray Prototype.dc.html` | 112,966 | 1 / 1 | 304 / 304 | 可交互原型(7 屏) | 与 v1 一致(含 `ASSET` 封面表) |
+| `Agent X-Ray Mobile - Notes Skills About.dc.html` | 204,314 | 1 / 1 | 730 / 730 | 12 (`4k–4u`, `4x`) | 与 v1 一致;`4k` 重做为图文块 |
+| `Agent X-Ray Mobile - Runtime.dc.html` | 237,047 | 1 / 1 | 732 / 732 | 14 (`4a–4j`, `4v–4w`, `4y–4z`) | 与 v1 一致 |
+| `Agent X-Ray Mobile - Runtime 2.dc.html` | 126,698 | 1 / 1 | 409 / 409 | 2 (`5a–5b`) | 与 v1 一致 |
+| `Agent X-Ray Mobile - Shell.dc.html` | 53,867 | 1 / 1 | 196 / 196 | 2 (`5c–5d`) | 与 v1 一致 |
+| `Agent X-Ray DS 01 - Foundations.dc.html` | 31,193 | 1 / 1 | 181 / 181 | DS 01 (§01–§03) | 新增设计系统参考稿 |
+| `Agent X-Ray DS 02 - Components.dc.html` | 28,556 | 1 / 1 | 133 / 133 | DS 02 (§04–§05) | 新增设计系统参考稿 |
+| `Agent X-Ray DS 03 - Imagery.dc.html` | 21,029 | 1 / 1 | 91 / 91 | DS 03 (§06–§08) | 新增设计系统参考稿 |
+
+- `design/assets/`:15 张 PNG 全部落盘;`design/_runtime/`:`react.js`、`react-dom.js`、`support.js` 全部落盘;`design/support.js` 已删除。
