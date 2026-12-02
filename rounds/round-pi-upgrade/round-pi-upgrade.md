@@ -1,6 +1,6 @@
 # Round R-PI-UPGRADE — 升级 pi SDK 至 1.7.0 + 对齐 pi-web v0.20.0 Runtime 能力与体验
 
-> 状态:已完成（分支 `round-pi-upgrade`，待所有者复核/合并）
+> 状态:已合并 `main`（待发版）
 
 ## 目标
 
