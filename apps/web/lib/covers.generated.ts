@@ -1,5 +1,4 @@
 // 生成物，勿手改。由 apps/web/scripts/generate-covers.mjs 自动生成。
-// 占位版本：供前置接线与类型检查使用，正式生成物将在全部 18 张封面就绪后替换。
 
 export interface GeneratedCoverEntry {
   readonly src: string;
@@ -16,27 +15,27 @@ export interface GeneratedHeroCover {
 }
 
 export const HERO_COVER_IMG: GeneratedHeroCover = {
-  src: "/covers/hero.webp",
+  src: "/covers/hero.3773dc60.webp",
   width: 1600,
   height: 320,
 };
 
 export const COVERS: Record<string, GeneratedCoverEntry> = {
-  "agent-basics": { src: "/covers/pm-1.webp", thumb: "/covers/pm-1.webp", category: "pm", width: 960, height: 540 },
-  "ai-native-engineering": { src: "/covers/pm-2.webp", thumb: "/covers/pm-2.webp", category: "pm", width: 960, height: 540 },
-  "content-sharing": { src: "/covers/pm-3.webp", thumb: "/covers/pm-3.webp", category: "pm", width: 960, height: 540 },
-  "thariq-column": { src: "/covers/pm-1.webp", thumb: "/covers/pm-1.webp", category: "pm", width: 960, height: 540 },
-  "claude-code-harness-in-action": { src: "/covers/pm-2.webp", thumb: "/covers/pm-2.webp", category: "pm", width: 960, height: 540 },
-  "claude-code-harness": { src: "/covers/dd-1.webp", thumb: "/covers/dd-1.webp", category: "deep-dive", width: 960, height: 540 },
-  "codex-harness": { src: "/covers/dd-2.webp", thumb: "/covers/dd-2.webp", category: "deep-dive", width: 960, height: 540 },
-  "deepseek-harness": { src: "/covers/dd-3.webp", thumb: "/covers/dd-3.webp", category: "deep-dive", width: 960, height: 540 },
-  pi: { src: "/covers/dd-4.webp", thumb: "/covers/dd-4.webp", category: "deep-dive", width: 960, height: 540 },
-  "harness-engineering": { src: "/covers/dd-5.webp", thumb: "/covers/dd-5.webp", category: "deep-dive", width: 960, height: 540 },
-  "zed-agent": { src: "/covers/dd-1.webp", thumb: "/covers/dd-1.webp", category: "deep-dive", width: 960, height: 540 },
-  "rust-deep-dive": { src: "/covers/eng-1.webp", thumb: "/covers/eng-1.webp", category: "engineering", width: 960, height: 540 },
-  "typescript-deep-dive": { src: "/covers/eng-2.webp", thumb: "/covers/eng-2.webp", category: "engineering", width: 960, height: 540 },
-  encore: { src: "/covers/eng-3.webp", thumb: "/covers/eng-3.webp", category: "engineering", width: 960, height: 540 },
-  "big-tech-blog-archive": { src: "/covers/ft-1.webp", thumb: "/covers/ft-1.webp", category: "frontier", width: 960, height: 540 },
-  "ai-blog-index": { src: "/covers/ft-2.webp", thumb: "/covers/ft-2.webp", category: "frontier", width: 960, height: 540 },
-  "grok-bot": { src: "/covers/pm-3.webp", thumb: "/covers/pm-3.webp", category: "usage-notes", width: 960, height: 540 },
+  "agent-basics": { src: "/covers/agent-basics.f8523ca3.webp", thumb: "/covers/agent-basics.f8523ca3.thumb.webp", category: "pm", width: 960, height: 540 },
+  "ai-native-engineering": { src: "/covers/ai-native-engineering.66f43e1d.webp", thumb: "/covers/ai-native-engineering.66f43e1d.thumb.webp", category: "pm", width: 960, height: 540 },
+  "content-sharing": { src: "/covers/content-sharing.3acf5710.webp", thumb: "/covers/content-sharing.3acf5710.thumb.webp", category: "pm", width: 960, height: 540 },
+  "thariq-column": { src: "/covers/thariq-column.fef604d8.webp", thumb: "/covers/thariq-column.fef604d8.thumb.webp", category: "pm", width: 960, height: 540 },
+  "claude-code-harness-in-action": { src: "/covers/claude-code-harness-in-action.81840421.webp", thumb: "/covers/claude-code-harness-in-action.81840421.thumb.webp", category: "pm", width: 960, height: 540 },
+  "claude-code-harness": { src: "/covers/claude-code-harness.658abee8.webp", thumb: "/covers/claude-code-harness.658abee8.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "codex-harness": { src: "/covers/codex-harness.7be5d78e.webp", thumb: "/covers/codex-harness.7be5d78e.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "deepseek-harness": { src: "/covers/deepseek-harness.ef92d8f9.webp", thumb: "/covers/deepseek-harness.ef92d8f9.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "pi": { src: "/covers/pi.86044e11.webp", thumb: "/covers/pi.86044e11.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "harness-engineering": { src: "/covers/harness-engineering.e3905bb9.webp", thumb: "/covers/harness-engineering.e3905bb9.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "zed-agent": { src: "/covers/zed-agent.f98aebf0.webp", thumb: "/covers/zed-agent.f98aebf0.thumb.webp", category: "deep-dive", width: 960, height: 540 },
+  "rust-deep-dive": { src: "/covers/rust-deep-dive.916f426b.webp", thumb: "/covers/rust-deep-dive.916f426b.thumb.webp", category: "engineering", width: 960, height: 540 },
+  "typescript-deep-dive": { src: "/covers/typescript-deep-dive.ccd228c5.webp", thumb: "/covers/typescript-deep-dive.ccd228c5.thumb.webp", category: "engineering", width: 960, height: 540 },
+  "encore": { src: "/covers/encore.83ebc7ef.webp", thumb: "/covers/encore.83ebc7ef.thumb.webp", category: "engineering", width: 960, height: 540 },
+  "big-tech-blog-archive": { src: "/covers/big-tech-blog-archive.4a7271ee.webp", thumb: "/covers/big-tech-blog-archive.4a7271ee.thumb.webp", category: "frontier", width: 960, height: 540 },
+  "ai-blog-index": { src: "/covers/ai-blog-index.d48b4262.webp", thumb: "/covers/ai-blog-index.d48b4262.thumb.webp", category: "frontier", width: 960, height: 540 },
+  "grok-bot": { src: "/covers/grok-bot.ae31dd94.webp", thumb: "/covers/grok-bot.ae31dd94.thumb.webp", category: "usage-notes", width: 960, height: 540 },
 };
