@@ -9,7 +9,7 @@ This file provides guidance to Claude Code when working in this repository.
 
 ## 项目定位
 
-**Agent X-Ray**:「Agent 运行时」网站——访客与 AI agent 对话的同时,右侧面板像 DevTools 一样实时展示 agent loop 内核轨迹(34 种扩展事件)。五个 Tab:Runtime 工作台 / Notes 研习库 / **Skills 技能库(R-SKILLS,2026-09-03 裁定并落地)** / **Source 源码(R-SOURCE,2026-09-08 裁定,分支 `round-source`)** / About;站点内容与配置由所有者经**无状态 MCP 管理服务**维护(`/api/mcp`,R6 已落地;原 `/admin` 后台与画板 3a–3e 于 2026-08-31 裁定废弃)。**站点已于 2026-09-02 投产**(https://www.kzgai.cloud/,R11),此后进入运维迭代:**较大迭代依旧延续轮次机制**(命名轮,所有者裁定 2026-09-03),小修补可直接 `main`;**每次生产发版必须记入 [`docs/releases.md`](docs/releases.md)**。
+**Agent X-Ray**:「Agent 运行时」网站——访客与 AI agent 对话的同时,右侧面板像 DevTools 一样实时展示 agent loop 内核轨迹(41 种扩展事件,R-PI-UPGRADE 自 pi 1.7.0 起)。五个 Tab:Runtime 工作台 / Notes 研习库 / **Skills 技能库(R-SKILLS,2026-09-03 裁定并落地)** / **Source 源码(R-SOURCE,2026-09-08 裁定,分支 `round-source`)** / About;站点内容与配置由所有者经**无状态 MCP 管理服务**维护(`/api/mcp`,R6 已落地;原 `/admin` 后台与画板 3a–3e 于 2026-08-31 裁定废弃)。**站点已于 2026-09-02 投产**(https://www.kzgai.cloud/,R11),此后进入运维迭代:**较大迭代依旧延续轮次机制**(命名轮,所有者裁定 2026-09-03),小修补可直接 `main`;**每次生产发版必须记入 [`docs/releases.md`](docs/releases.md)**。
 
 - **功能范围的唯一边界是设计稿**:[`design/`](design/README.md) **桌面**画板 1a–1g + 2a–2v(共 29 块)+ **移动端**画板 4a–4z + 5a–5d(共 30 块,2026-09-07 新增 4a–4u,R-MOBILE)+ 可交互原型(规则 8;1f–1g 于 2026-09-02 新增,2f–2h、2i–2k 与 2l–2m 于 2026-09-03 新增,2n–2p 于 2026-09-08 新增(R-SOURCE,放新文件 `Agent X-Ray Source.dc.html`),2q–2r 与 4v–4x 于 2026-09-08 新增(R-CROSSLINK,桌面两块放新文件 `Agent X-Ray Crosslink.dc.html`),2s–2t 与 4y–4z 于 2026-09-09 新增(R-CARDS,桌面两块放新文件 `Agent X-Ray Cards.dc.html`),2u–2v 与 5a–5b 于 2026-09-09 新增(R-CARDS-2,各放新文件 `Agent X-Ray Cards 2.dc.html` / `Agent X-Ray Mobile - Runtime 2.dc.html`),5c–5d 于 2026-09-10 新增(R-MOBILE-2,放新文件 `Agent X-Ray Mobile - Shell.dc.html`),3a–3e 已废弃并于 2026-09-02 从画布删除)。移动端只重排既有功能、不新增,**两套画板的功能范围是同一个**。管理面范围以 ROUNDS.md R6 裁定清单为准。
 - 架构与既定决策:[`docs/architecture.md`](docs/architecture.md)(pi SDK in-process、Encore 类型化 RPC、SSE ×2、Postgres、单机 compose)。
@@ -199,6 +199,7 @@ dev.ps1       Windows 本地 encore 唯一入口(规则 1)
       (画板 `4k` 附早已定过、首版未实现的收起规则)。同轮把移动端 About **按画板 `4r` 收口**(去掉 `GitHub ↗`、头像行 = 头像 + @名 + repo 数一行 + 简介独立段)—— 补既有画板,不是新设计。
       **二级页(`4m` / `4p`–`4q`)的常驻功能条一个像素不动**。已认的残余风险:移动端首页(Runtime,自身不滚动)不再显示备案号;更稳的变体(Notes / Skills 页尾也挂)记 `rounds/BACKLOG.md`。
       拆解 `rounds/round-mobile2/round-mobile2.md`,提示词 `rounds/round-mobile2/design-prompt.md`。
+    - **2026-12-01 修订(R-PI-UPGRADE;分支 `round-pi-upgrade`)**:所有者裁定升级 pi 内核至 `1.7.0`(对齐 `@agegr/pi-web@0.20.0`),四项裁定:① 41 种扩展事件全量观测 + 白名单脱敏、高频事件降采样;② 开放内置 `codemode`(`models: false`),显式禁用内置 MCP(`excludeTools: ["mcp__*"]`);③ 开放内置 `subagent`(仅 `researcher` 角色,只读工具集);④ Runtime tab 跟进 `pi-web v0.20.0` 聊天渲染/输入流式/新交互改进,**缺设计稿本次直接豁免**(允许复用 `pi-web` 交互样式逻辑,圆角/配色/线条对齐主站 `globals.css` tokens,Notes/Skills/Source/About 四 tab 零改动)。安全补记写入 `docs/security.md` §1/§2,拆解见 `rounds/round-pi-upgrade/round-pi-upgrade.md`。
     - **画板编号只增不改**,与本节硬性规则同一约定:`3x` 号段作废后不复用;**桌面**新画板从 `2w` 顺延
       (`1a–1g`、`2a–2v` 已用,**`2u–2v` 已于 2026-09-09 并入(R-CARDS-2,新文件 `Agent X-Ray Cards 2.dc.html`)**;`2n–2p` 在单独的 `Agent X-Ray Source.dc.html` 里;**`2q–2r` 已于 2026-09-08 并入(R-CROSSLINK,新文件 `Agent X-Ray Crosslink.dc.html`)、`2s–2t` 已于 2026-09-09 并入(R-CARDS,新文件 `Agent X-Ray Cards.dc.html`)**,各放新文件,
       两轮若调换顺序编号也不调换),**移动端**占 `4x` 段(`4a`–`4z` **已全部用完**;**`4v–4x` 已于 2026-09-08 并入(R-CROSSLINK)、`4y–4z` 已于 2026-09-09 并入(R-CARDS)**;`4z` 之后的号段由所有者定,
@@ -227,7 +228,7 @@ dev.ps1       Windows 本地 encore 唯一入口(规则 1)
 
 | 依赖 | 版本 | 说明 |
 |---|---|---|
-| `@earendil-works/pi-coding-agent` | **0.84.3**(exact,lockfile 固定) | pi SDK 本体(`createAgentSession`/`defineTool`/扩展系统都在这个包);R1 实测通过。升级前先在本地过一遍 34 事件兼容性(`docs/security.md` §7) |
+| `@earendil-works/pi-coding-agent` | **1.7.0**(exact,lockfile 固定) | pi SDK 本体(`createAgentSession`/`defineTool`/`createCodemodeExtension`/扩展系统都在这个包);R-PI-UPGRADE 在 Bun 1.4.0 下实测通过。升级前先在本地过一遍 41 事件兼容性(`docs/security.md` §7) |
 | **bun** | **1.4.0** | 唯一 JS 运行时(规则 11)。三处必须同版本:`apps/web/Dockerfile` 的两个 `FROM oven/bun:1.4.0-slim`、`dev.ps1` 的 `$bunBase`、`apps/api/package.json` 的 `packageManager`。升级时四处一起改,并重跑 R-BUN 验收(尤其内存基线——bun 用 JSC 堆,RSS 语义与 V8 不同)。**本机 bun 解释器也要对齐**(`packageManager` 只选运行时不校验版本,`dev.ps1 test` 对漂移会告警;对齐:`npm i -g bun@1.4.0`) |
 | `@modelcontextprotocol/server`<br>`@modelcontextprotocol/node` | **2.0.0**(exact) | 官方 TS SDK **v2**,MCP 管理面用(R6)。**不是 `@modelcontextprotocol/sdk`**——那个包最新版(1.30.0)的 `LATEST_PROTOCOL_VERSION` 仍是 `2025-11-25`、没有 `server/discover`,支持 2026-07-28 的是以新包名发布的 v2。升级前确认 `createMcpHandler` 的 `legacy: 'stateless'` 默认值与 `maxSubscriptions` 语义未变(见 `apps/api/mcp/README.md` 的两条坑);**2026-07-28 协议是生产强制要求,升级若可能丢掉它须提前风险告知(规则 12)** |
 | **encore CLI** | **1.57.13** | `bun-runtime` 实验位在该版本已可用(二进制内含 `bun-runtime` 字面量,实测)。升级前确认实验位未改名/未移除,且同机共用 daemon 的 ticketBookingB2B 不受影响;实验位若不可用属规则 12 的提前告知事项 |

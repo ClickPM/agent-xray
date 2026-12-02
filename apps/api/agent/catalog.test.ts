@@ -9,8 +9,11 @@
 import { describe, expect, it } from "vitest";
 import { listTools, toolCatalog, type ToolCatalogEntry, type ToolGroup } from "./catalog";
 import { db } from "./db";
+import { SUBAGENT_META, SUBAGENT_ROLE_RESEARCHER } from "./subagent";
 import {
   capText,
+  CODEMODE_META,
+  CODEMODE_TOOL,
   GENERATE_IMAGE_TOOL,
   makeGenerateImageTool,
   makeSkillLoadTool,
@@ -20,6 +23,7 @@ import {
   SESSION_TOOL_REGISTRY,
   SKILL_LOAD_TOOL,
   SKILL_RUN_TOOL,
+  SUBAGENT_TOOL,
   TOOL_REGISTRY,
   WEB_SEARCH_TOOL_NAME,
 } from "./tools";
@@ -108,6 +112,8 @@ function definitionFor(entry: ToolCatalogEntry) {
       return undefined;
     case "sandbox":
       if (entry.name === SKILL_RUN_TOOL) return makeSkillRunTool(FAKE_SKILLS, FAKE_SANDBOX, FAKE_RUNNERS);
+      if (entry.name === CODEMODE_TOOL) return CODEMODE_META;
+      if (entry.name === SUBAGENT_TOOL) return SUBAGENT_META;
       return undefined;
   }
 }
@@ -140,7 +146,7 @@ describe("目录与实现双向对齐(验收 #2)", () => {
     expect(entry.parameters).not.toBe(def.parameters);
   });
 
-  it("②集合相等:目录 name 集合 == TOOL_REGISTRY ∪ SESSION_TOOL_REGISTRY ∪ {web_search, generate_image, skill_load, skill_run}", () => {
+  it("②集合相等:目录 name 集合 == TOOL_REGISTRY ∪ SESSION_TOOL_REGISTRY ∪ {web_search, generate_image, skill_load, skill_run, codemode, subagent}", () => {
     const expected = [
       ...Object.keys(TOOL_REGISTRY),
       ...Object.keys(SESSION_TOOL_REGISTRY),
@@ -148,6 +154,8 @@ describe("目录与实现双向对齐(验收 #2)", () => {
       GENERATE_IMAGE_TOOL,
       SKILL_LOAD_TOOL,
       SKILL_RUN_TOOL,
+      CODEMODE_TOOL,
+      SUBAGENT_TOOL,
     ].sort();
     const actual = toolCatalog()
       .map((t) => t.name)
@@ -161,16 +169,15 @@ describe("目录与实现双向对齐(验收 #2)", () => {
       const inPure = Object.hasOwn(TOOL_REGISTRY, entry.name) || entry.name === SKILL_LOAD_TOOL;
       const inSession = Object.hasOwn(SESSION_TOOL_REGISTRY, entry.name);
       const isOutbound = entry.name === WEB_SEARCH_TOOL_NAME || entry.name === GENERATE_IMAGE_TOOL;
-      const isSandbox = entry.name === SKILL_RUN_TOOL;
+      const isSandbox = entry.name === SKILL_RUN_TOOL || entry.name === CODEMODE_TOOL || entry.name === SUBAGENT_TOOL;
       const expected: ToolGroup = inPure ? "pure" : inSession ? "session" : isOutbound ? "outbound" : isSandbox ? "sandbox" : "pure";
-      expect([inPure, inSession, isOutbound, isSandbox].filter(Boolean)).toHaveLength(1); // 一个名字只走一条路径
+      expect([inPure, inSession, isOutbound, isSandbox].filter(Boolean)).toHaveLength(1);
       expect(entry.group).toBe(expected);
     }
   });
 
   it("③穿过库的兜底:迁移里 tool_config 种下的每个名字都有目录项", async () => {
     const rows = await db.rawQueryAll<{ name: string }>(`SELECT name FROM tool_config ORDER BY name`);
-    // 空表会让下面的 for 空转通过;种子不在等于兜底不在,先把这件事报出来
     expect(rows.length, "tool_config 里没有种子行(迁移 006/008/009 没跑?)").toBeGreaterThan(0);
     const names = new Set(toolCatalog().map((t) => t.name));
     for (const { name } of rows) {
@@ -188,14 +195,13 @@ describe("响应不泄配置面(验收 #3)", () => {
       }
       expect(entry).not.toHaveProperty("execute");
       expect(entry).not.toHaveProperty("enabled");
-      expect(entry).not.toHaveProperty("promptSnippet"); // 只进系统提示,不上面板
+      expect(entry).not.toHaveProperty("promptSnippet");
     }
   });
 
   it("响应文本里 grep 不到 key / baseUrl / model / provider / 限额数字 / enabled / 会话 id", async () => {
-    const text = JSON.stringify(await listTools());
-    // 假配置的每一个值:一个都不能出现(makeWebSearchTool 在本文件里被真的调用过,
-    // 但那份 cfg 只活在闭包里,目录取的是闭包外面的 META)
+    const res = await listTools();
+    const text = JSON.stringify(res);
     for (const value of Object.values(FAKE_CFG)) {
       expect(text).not.toContain(String(value));
     }
@@ -203,18 +209,16 @@ describe("响应不泄配置面(验收 #3)", () => {
       expect(text).not.toContain(String(value));
     }
     expect(text).not.toContain(SESSION_ID);
-    // R-SKILLS-2(任务卡验收 ⑤):可用集合 / 沙箱配置 / socket 路径都进不了目录;
-    // 入参里没有 code / path / argv / interpreter 任何形式的字段;超时 / 限额数字不出现
+    const egressSocket = FAKE_RUNNERS.egress?.kind === "unix" ? FAKE_RUNNERS.egress.socketPath : "";
     for (const value of [
       "fake-skill-qwe",
       "fake_script_uio",
       "FAKE SKILL BODY",
       FAKE_SKILLS.fingerprint,
       FAKE_RUNNER.socketPath,
-      FAKE_RUNNERS.egress!.socketPath,
+      egressSocket,
       "/run/runner",
       "unix:",
-      // R-WEBFETCH(任务卡验收 ⑧):档次名、egress 实例名、任何 IPv4 / IPv6 字面量都不该出现在目录里
       "egress",
       "skill-runner",
     ]) {
@@ -222,13 +226,17 @@ describe("响应不泄配置面(验收 #3)", () => {
     }
     expect(text).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
     expect(text).not.toMatch(/\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}\b/i);
-    // 「256 KiB 截断」是代码常量、与 8000 一样印在面板上,不在这个清单里;这里挡的是配置值与库级上下界
     for (const n of [FAKE_SANDBOX.dailyRunLimit, FAKE_SANDBOX.totalTimeoutMs, 30000, 5000, 120000]) {
       expect(text).not.toMatch(new RegExp(`\\b${n}\\b`));
     }
-    for (const key of ["code", "path", "argv", "interpreter", "env", "command", "socketPath", "dailyRunLimit", "totalTimeoutMs", "network"]) {
+    for (const key of ["path", "argv", "interpreter", "env", "command", "socketPath", "dailyRunLimit", "totalTimeoutMs", "network"]) {
       expect(text).not.toMatch(new RegExp(`"${key}"`));
     }
+    // skill_run 依然绝不接受 code 参数;subagent 仅列 researcher
+    const nonCodemodeText = JSON.stringify(res.tools.filter((t) => t.name !== CODEMODE_TOOL));
+    expect(nonCodemodeText).not.toContain('"code"');
+    const subEntry = res.tools.find((t) => t.name === SUBAGENT_TOOL);
+    expect(subEntry?.description).toContain(SUBAGENT_ROLE_RESEARCHER);
     // 配置面的字段名本身也不该出现(哪怕值是空的)
     for (const key of [
       "apiKey",
@@ -301,7 +309,7 @@ describe("八个工具齐、分四组、每条有输出形态(验收 #6;R-IMAGEG
     expect(lastIndex("pure")).toBeLessThan(firstIndex("outbound"));
     expect(lastIndex("outbound")).toBeLessThan(firstIndex("session"));
     expect(lastIndex("session")).toBeLessThan(firstIndex("sandbox"));
-    expect(groups.filter((g) => g === "sandbox")).toEqual(["sandbox"]);
+    expect(groups.filter((g) => g === "sandbox")).toEqual(["sandbox", "sandbox", "sandbox"]);
   });
 
   it("R-SKILLS-2:skill_load 在纯函数组、skill_run 在沙箱执行组,且都与按真实路径构造的定义逐字段一致", () => {
@@ -324,11 +332,9 @@ describe("八个工具齐、分四组、每条有输出形态(验收 #6;R-IMAGEG
       expect(entry.output.trim().length, `${entry.name} 缺输出形态说明`).toBeGreaterThan(0);
       expect(entry.parameters.type).toBe("object");
       expect(entry.parameters.additionalProperties).toBe(false);
-      // required 里的名字必须真的是一个已声明的属性
       for (const r of entry.parameters.required) {
         expect(Object.keys(entry.parameters.properties)).toContain(r);
       }
-      // 每个入参都有描述(面板要画它)
       for (const [name, schema] of Object.entries(entry.parameters.properties)) {
         expect(schema.description.length, `${entry.name}.${name} 缺描述`).toBeGreaterThan(0);
       }
@@ -343,6 +349,8 @@ describe("八个工具齐、分四组、每条有输出形态(验收 #6;R-IMAGEG
         expect(entry.phases).toEqual(["发起", "生成中", "已回复", "接收中", "校验解码", "写入图库"]);
       } else if (entry.name === SKILL_RUN_TOOL) {
         expect(entry.phases).toEqual(["校验", "已提交", "运行中", "已结束"]);
+      } else if (entry.name === SUBAGENT_TOOL) {
+        expect(entry.phases).toEqual(["启动 researcher 子会话", "只读调研中", "整理调研结论"]);
       } else {
         expect(entry).not.toHaveProperty("phases");
       }

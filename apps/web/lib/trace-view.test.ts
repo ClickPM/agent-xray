@@ -4,7 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 // 不带 .ts 后缀:next build 的 tsc 也会扫到本文件(tsconfig 没开 allowImportingTsExtensions);bun test 对无后缀导入照常解析
-import { handlersOf, toChainView, toTimelineTurns } from "./trace-view";
+import { handlersOf, LIFE_GROUPS, toChainView, toLifecycleNodes, toTimelineTurns } from "./trace-view";
 import type { TraceEvent } from "./types";
 
 let seq = 0;
@@ -212,5 +212,35 @@ describe("R-CROSSLINK:TraceRow 的派生字段(双向定位与追问文案的原
     assert.equal(row.toolCallId, undefined);
     assert.equal(row.toolName, undefined);
     assert.equal(row.inputPreview, undefined);
+  });
+});
+
+describe("R-PI-UPGRADE: 高频事件采样标注与 pi 1.7.0 LifecycleMap 分组对齐", () => {
+  it("Timeline 折叠行汇总 sampledOmitted 并标注 (+N sampled)", () => {
+    seq = 0;
+    const turns = toTimelineTurns([
+      ev("turn_start", "notify", { turnIndex: 0 }),
+      ev("provider_stream_event", "notify", { streamType: "text_delta" }),
+      ev("provider_stream_event", "notify", { streamType: "text_delta", sampledOmitted: 12 }),
+    ]);
+    const row = turns[0].rows.find((r) => r.eventType === "provider_stream_event");
+    assert.ok(row);
+    assert.equal(row.name, "provider_stream_event ×2 (+12 sampled)");
+  });
+
+  it("LifecycleMap: LIFE_GROUPS 节点数总和与 toLifecycleNodes 严格一致,且包含 pi 1.7.0 新增核心节点", () => {
+    const nodes = toLifecycleNodes([
+      ev("context_with_system", "chain", { messageCount: 2, hasSystemPrompt: true }),
+      ev("provider_stream_event", "notify", { streamType: "text_delta" }),
+      ev("agent_before_settle", "notify", { messageCount: 3 }),
+    ]);
+    const groupSum = LIFE_GROUPS.reduce((sum, g) => sum + g.count, 0);
+    assert.equal(groupSum, nodes.length);
+    for (const name of ["context_with_system", "provider_stream_event", "agent_before_settle"]) {
+      const node = nodes.find((n) => n.name === name);
+      assert.ok(node, `missing lifecycle node ${name}`);
+      assert.equal(node.state, "fired");
+      assert.equal(node.count, "×1");
+    }
   });
 });

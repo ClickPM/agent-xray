@@ -111,10 +111,22 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
-    const borders = el.offsetHeight - el.clientHeight;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + borders}px`;
-    setGrown(Math.max(0, el.offsetHeight - INPUT_MIN));
+    const resize = () => {
+      const prevScrollTop = el.scrollTop;
+      const borders = el.offsetHeight - el.clientHeight;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight + borders}px`;
+      el.scrollTop = prevScrollTop;
+      if (document.activeElement === el && el.selectionStart === el.selectionEnd && el.selectionStart === el.value.length && el.scrollHeight > el.clientHeight) {
+        el.scrollTop = el.scrollHeight;
+      }
+      setGrown(Math.max(0, el.offsetHeight - INPUT_MIN));
+    };
+    resize();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [inputRef, draft]);
 
   useEffect(() => {
@@ -242,6 +254,7 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
           value={draft}
           onChange={(e) => onDraft(e.target.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             // textarea 的回车默认是换行:一律挡掉,行为与改动前一字不差
             // (回车发送、shift+回车什么也不做),换行只来自自动折行
             if (e.key === "Enter") {

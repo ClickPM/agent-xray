@@ -52,7 +52,7 @@ const FILES: Array<[string, string]> = [
 async function run(name: string, params: Record<string, unknown>): Promise<{ text: string; details: Record<string, unknown> }> {
   const def = TOOL_REGISTRY[name];
   expect(def, `${name} 不在 TOOL_REGISTRY`).toBeDefined();
-  const r = (await def.execute("call-1", params as never, new AbortController().signal, () => {})) as {
+  const r = (await def.execute("call-1", params as never, new AbortController().signal, () => {}, undefined as never)) as {
     content: [{ type: "text"; text: string }];
     details: Record<string, unknown>;
   };

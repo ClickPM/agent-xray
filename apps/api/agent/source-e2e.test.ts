@@ -144,7 +144,8 @@ describe("faux provider 驱动真实 agent loop:source_search → source_read �
          ('generate_image', FALSE, FALSE, 'R-IMAGEGEN 外呼工具'), ('session_rename', TRUE, FALSE, 'R-TITLE 会话绑定工具'),
          ('skill_load', FALSE, FALSE, 'R-SKILLS-2 纯函数组'), ('skill_run', FALSE, TRUE, 'R-SKILLS-2 沙箱执行组'),
          ('source_list', TRUE, FALSE, 'R-SOURCE 纯函数组'), ('source_read', TRUE, FALSE, 'R-SOURCE 纯函数组'),
-         ('source_search', TRUE, FALSE, 'R-SOURCE 纯函数组')
+         ('source_search', TRUE, FALSE, 'R-SOURCE 纯函数组'), ('codemode', TRUE, FALSE, 'R-PI-UPGRADE 沙箱执行组'),
+         ('subagent', TRUE, FALSE, 'R-PI-UPGRADE 沙箱执行组')
        ON CONFLICT (name) DO NOTHING`,
     );
   });

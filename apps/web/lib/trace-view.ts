@@ -69,11 +69,12 @@ function str(data: unknown, key: string): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
-/** 事件行名:有工具名时按设计稿 `tool_call · read_file` 的写法补上。 */
-function rowName(event: TraceEvent, count: number): string {
+/** 事件行名:有工具名时按设计稿 `tool_call · read_file` 的写法补上;带高频采样省略数时一并标出。 */
+function rowName(event: TraceEvent, count: number, sampledOmitted = 0): string {
   const toolName = str(event.data, "toolName");
   const base = toolName !== undefined ? `${event.eventType} · ${toolName}` : event.eventType;
-  return count > 1 ? `${base} ×${count}` : base;
+  const countPart = count > 1 ? `${base} ×${count}` : base;
+  return sampledOmitted > 0 ? `${countPart} (+${sampledOmitted} sampled)` : countPart;
 }
 
 /**
@@ -166,6 +167,11 @@ function toRow(run: EventRun, nextStart: number | undefined, streaming: boolean)
   //      「那一张卡就是这一行」,而它其实只是其中一次;对不上就整条链接不渲染,比指错好。
   const single = run.events.length === 1;
   const toolCallId = single && first.eventType === "tool_call" ? str(first.data, "toolCallId") : undefined;
+  let sampledOmitted = 0;
+  for (const ev of run.events) {
+    const n = (ev.data as { sampledOmitted?: unknown } | null)?.sampledOmitted;
+    if (typeof n === "number" && Number.isFinite(n) && n > 0) sampledOmitted += n;
+  }
   return {
     key: `s${first.seq}`,
     seq: first.seq,
@@ -173,20 +179,12 @@ function toRow(run: EventRun, nextStart: number | undefined, streaming: boolean)
     ...(toolCallId !== undefined && { toolCallId }),
     ...(str(first.data, "toolName") !== undefined && { toolName: str(first.data, "toolName") }),
     ...(str(first.data, "inputPreview") !== undefined && { inputPreview: str(first.data, "inputPreview") }),
-    name: rowName(first, run.events.length),
+    name: rowName(first, run.events.length, sampledOmitted),
     ms,
     dur: streaming ? "…" : formatDuration(ms),
     color: EV[first.mode] ?? EV.notify,
     streaming,
-    // 画板 1a 第 1043 行:被拦截的 tool_call 行尾红色 blocked 徽标 + 「└ <扩展> returned {block: true}」注记
     ...(blocker !== undefined && { hasBadge: true, hasNote: true, blockedBy: blocker }),
-    // R4 起这里是 `hasDetail(first.data)`:只有「除 type 外还有内容」的事件才可展开。
-    // R-CROSSLINK 改成**每一行都可展开**(codex 第 2 轮 P1):详情卡里那枚 `Ask why ↗` 是
-    // 「问问这一步为什么」的唯一入口,而画板 4v 的裁定是「Ask why 胶囊在**任何**事件行都有」。
-    // 本机实测有四种事件的脱敏数据只剩 `{type}` —— `agent_start` / `before_provider_headers` /
-    // `before_provider_request` / `agent_settled`,其中 `before_provider_request` 正是屏幕上最长的那根条
-    // (一次模型往返),最招人问「为什么这么久」,却恰恰点不开。
-    // 它们展开后 INPUT 段如实显示「(无附加字段)」——没有就是没有,不编内容。
     expandable: true,
     detail: {
       input: formatEventData(first.data),
@@ -197,27 +195,13 @@ function toRow(run: EventRun, nextStart: number | undefined, streaming: boolean)
 
 /**
  * 事件流 → Timeline 的 turn 分组。
- *
- * 分组边界取 `turn_start`(pi 的一次 LLM 往返 = 一个 turn,与设计稿 1a 的
- * Turn 1 / Turn 2 同义)。首个 `turn_start` 之前的准备事件(session_start /
- * input / before_agent_start …)并入它所引出的那个 turn;末尾收尾事件
- * (agent_end / agent_settled)留在最后一个 turn。
  */
 export function toTimelineTurns(events: TraceEvent[], streaming = false): TraceTurn[] {
   if (events.length === 0) return [];
 
-  // 分组有两个都踩过的坑,改之前先读完(codex 初审 P2 + 复审 P2):
-  //   1. 别写成"一路攒着、遇到 turn_start 一起开组"——那样第二个 turn_start 会把
-  //      **第一个 turn 的正文**连同自己塞进 Turn 2,每个 turn 整体错位一格
-  //      (单 turn 的会话看不出来,所以浏览器实测漏掉过);
-  //   2. 也别写成"turn_start 之后的一切都追加到当前组"——下一轮提问的开场事件
-  //      (input / before_agent_start / agent_start,会话重建时还带 session_start)
-  //      发生在下一个 turn_start **之前**,会被挂到上一个 Turn 的末尾。
-  // 正确形状:turn_start 开新组;其后的事件追加到当前组;**一旦遇到下一轮 agent run
-  // 的开场事件就重新进入暂存**,等它引出的 turn_start 一起开下一组。
   const groups: TraceEvent[][] = [];
   let prelude: TraceEvent[] = [];
-  let buffering = true; // 会话开头本来就在暂存态
+  let buffering = true;
   for (const event of events) {
     if (event.eventType === "turn_start") {
       groups.push([...prelude, event]);
@@ -229,7 +213,6 @@ export function toTimelineTurns(events: TraceEvent[], streaming = false): TraceT
     if (buffering || groups.length === 0) prelude.push(event);
     else groups[groups.length - 1].push(event);
   }
-  // 末尾还攒着一批(最后一轮刚开场、turn_start 还没到):自成一组
   if (prelude.length > 0) groups.push(prelude);
 
   const lastSeq = events[events.length - 1].seq;
@@ -263,7 +246,6 @@ export function toChainView(events: TraceEvent[]): ChainViewModel {
     };
   }
 
-  // R-SKILLS-2:带 handlers 的 chain 事件(before_agent_start)按裁决者生成步骤;没有 handlers 的保留观测者文案
   const handlers = handlersOf(latest.data);
   const steps =
     handlers.length > 0
@@ -273,7 +255,6 @@ export function toChainView(events: TraceEvent[]): ChainViewModel {
             const skills = Array.isArray(r.skills) ? r.skills.map(String).join(", ") : "";
             return {
               name: h.extension,
-              // 画板 1b 的 annotator 卡:追加 = takeover 黄
               badge: "追加",
               badgeColor: EV.takeover,
               lines: [
@@ -309,42 +290,32 @@ export function toChainView(events: TraceEvent[]): ChainViewModel {
 }
 
 /**
- * 生命周期图(设计稿 1d/1e)的节点骨架。节点集合是设计终稿定死的,
- * 不随实际事件增删——`tool_*` 三个节点在 `noTools:'all'` 下恒为 pending,
- * 这是本站的实情(没有工具就不会有工具事件),如实显示。
+ * 生命周期图(pi 1.7.0 关键节点骨架;涵盖新增的 context_with_system / provider_stream_event / agent_before_settle)。
  */
 const LIFE_NODES: Array<{ name: string; event?: string }> = [
   { name: "session_start", event: "session_start" },
   { name: "before_agent_start", event: "before_agent_start" },
   { name: "context", event: "context" },
+  { name: "context_with_system", event: "context_with_system" },
   { name: "before_provider_request", event: "before_provider_request" },
   { name: "LLM" },
+  { name: "provider_stream_event", event: "provider_stream_event" },
   { name: "tool_call", event: "tool_call" },
   { name: "tool_execution", event: "tool_execution_start" },
   { name: "tool_result", event: "tool_result" },
   { name: "message_update", event: "message_update" },
   { name: "turn_end", event: "turn_end" },
+  { name: "agent_before_settle", event: "agent_before_settle" },
   { name: "agent_end", event: "agent_end" },
   { name: "session_shutdown", event: "session_shutdown" },
-]
+];
 
-/**
- * R-MOBILE(画板 4h):Lifecycle 在移动端的四段分组。
- *
- * 桌面是 12 个节点一列纵排 + 11 段竖线(整列 900 高放得下);移动端可用高度只有 ~500,
- * 改成四组纵向、每组内 2 列。**分组不是新信息** —— 上面 `LIFE_NODES` 的顺序本来就
- * 隐含这四段,这里只是把它写出来当组标题。
- *
- * 【为什么按数量切而不是按名字映射】切片直接跟着 `LIFE_NODES` 的顺序走,
- * 增删节点时 `counts` 之和与 `LIFE_NODES.length` 对不上会被下面的断言拦住,
- * 而名字映射漏一个只会静默掉队。
- */
 export const LIFE_GROUPS: readonly { title: string; count: number }[] = [
   { title: "会话级 · 一次会话一次", count: 2 },
-  { title: "每轮", count: 3 },
+  { title: "每轮", count: 5 },
   { title: "工具", count: 3 },
-  { title: "收尾", count: 4 },
-];;
+  { title: "收尾", count: 5 },
+];
 
 export function toLifecycleNodes(events: TraceEvent[], streaming = false): LifeNode[] {
   const counts = new Map<string, number>();
