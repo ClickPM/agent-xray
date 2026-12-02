@@ -40,8 +40,10 @@ powershell -File .claude\cursor-review.ps1 -Wait
 把任务书模板实例化(填入范围与要点,`review` 档删掉 adversarial 专属段)→ 后台起 `cursor-agent`,
 把 stdout / stderr 落到 `.claude/reviews/<时间戳>-<kind>.{out.md,err.log}`(整个目录 gitignored)。
 
-发起时用的固定档位:`--plan`(只读,审查者不许改文件)+ `--force`(免逐条批准 `git diff` / `rg` 这类读命令)
-+ `--trust` + `--output-format text`。
+发起时用的固定档位:`--mode ask`(CLI 强制只读,审查者不许改文件)+ `--force`(**承重,不是图省事**:
+`~/.cursor/cli-config.json` 的 `approvalMode` 是 `auto-review`,不压住就会对一部分工具调用弹审批,
+而后台跑没有 TTY = 永远挂起、`.out` 永远空)+ `--trust` + `--output-format text`。
+**别换回 `--plan`**,原因见第 3 节第 4 条。
 
 ## 2. 取回结果
 
@@ -58,7 +60,7 @@ powershell -File .claude\cursor-review.ps1 -Wait
 - findings 逐条处理后回填任务卡「代码审查」段(采纳整改 / 不采纳及理由),`.out.md` 本体不入库,
   任务卡里记结论与条数。
 
-## 3. 三条容易踩的
+## 3. 五条容易踩的
 
 1. **`cursor-agent` 不在 PATH**:Windows 装在 `%LOCALAPPDATA%\cursor-agent\cursor-agent.cmd`,
    Git Bash 里裸敲 `cursor-agent` 是 command not found —— 脚本按绝对路径找,不要自己改成裸命令。
@@ -66,6 +68,19 @@ powershell -File .claude\cursor-review.ps1 -Wait
    脚本起手先跑 `cursor-agent status` 拦这一种。
 3. **审查期间不要改仓库里的文件**:审查器是**实时读工作树**的(不是只读一次 diff),
    改了它读到的就是半新半旧的代码、findings 对不上提交。等待期间只做 scratchpad 里的准备。
+   **同一工作树里并行跑着另一个开发会话也算改**(2026-09-15 在 AcpAgentClient 踩过)。
+4. **只读要靠 `--mode ask`,不能用 `--plan`**(2026-09-15 在 AcpAgentClient 实测,这边同病同源):
+   plan 模式下模型的终稿走 `createPlanToolCall` / `createPlanRequestQuery` 这条独立通道,而 `-p` 非交互模式
+   没有 plan 面板可落(响应里 `planUri` 是空串),CLI 直接丢弃;stdout 只剩工具调用之间的旁白,
+   模型不说旁白时就是**一个换行**。表现是跑满 7–10 分钟、退出码 0、`.err.log` 0 字节、`.out.md` 1 字节,
+   极像「进程已死」,其实是 token 全烧完才把结果丢掉。`--mode ask` 同样由 CLI 强制只读(实测拒绝创建文件、
+   `git diff` 照常能跑),但终稿走正常 text 通道。查结果去哪了用 `--output-format stream-json`
+   抓流看 `interaction_query` / `tool_call` 事件。
+5. **项目级 `.cursor/cli.json` 只认 `permissions` 一个键**(2026-09-15 实测):`model` / `approvalMode` /
+   `sandbox` / `subagentModels` / `exploreSubagentModel` 等写进去一律 `unrecognized_keys`,而且是
+   **硬失败 exit 1、整个 CLI 起不来**(连 `cursor-agent -p "ok"` 都跑不了)。想按仓库钉模型或审批档
+   只能改 home 的 `~/.cursor/cli-config.json`,那是全局生效。别照搬 `update-cli-config` skill 里那张设置表
+   —— 那张表描述的是 home config,项目覆盖的 schema 窄得多。
 
 ## 4. 降级
 

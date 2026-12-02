@@ -130,8 +130,16 @@
 	# }
 	# respond @mcpBlocked 403
 
+	# 宿主机可选主站子路径扩展片段（由宿主机 docker-compose.override.yml 按需只读挂载，
+	# 避免发版覆盖主 Caddyfile 时丢失宿主机自定义路由；目录未挂载或为空时 Caddy glob import 为无害空操作）。
+	import /etc/caddy/routes.d/*.caddy
+
 	# 前端(Next.js)
 	handle {
 		reverse_proxy web:3000
 	}
 }
+
+# 宿主机可选共用反代站点块（由宿主机 docker-compose.override.yml 按需只读挂载，
+# 避免发版覆盖主 Caddyfile 时冲掉同机其他域名反代；目录未挂载或为空时 Caddy glob import 为无害空操作）。
+import /etc/caddy/sites.d/*.caddy
