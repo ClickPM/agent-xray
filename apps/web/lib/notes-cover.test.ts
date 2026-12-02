@@ -4,89 +4,80 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  COVER_FAMILIES,
-  HERO_COVER,
-  PANEL_COVER,
-  SERIES_COVER_BY_NAME,
-  SERIES_COVER_BY_SLUG,
+  COVERS,
+  HERO_COVER_IMG,
   getSeriesCover,
   seriesCardVariant,
   splitSeriesMeta,
   stableHash,
 } from "./notes-cover";
 
-const COVERS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "covers");
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 
 describe("notes-cover assets & mapping", () => {
-  it("all 15 cover webp files exist in public/covers", () => {
-    const expected = new Set<string>([
-      HERO_COVER,
-      PANEL_COVER,
-      ...Object.values(COVER_FAMILIES).flat(),
-    ]);
-    assert.equal(expected.size, 15);
-    for (const rel of expected) {
-      const name = rel.replace(/^\/covers\//, "");
-      assert.equal(existsSync(join(COVERS_DIR, name)), true);
+  it("hero and all generated cover src/thumb webp files exist in public/covers", () => {
+    const entries = Object.values(COVERS);
+    assert.equal(entries.length, 17);
+    assert.equal(HERO_COVER_IMG.width, 1600);
+    assert.equal(HERO_COVER_IMG.height, 320);
+    assert.equal(existsSync(join(PUBLIC_DIR, HERO_COVER_IMG.src.replace(/^\//, ""))), true);
+
+    for (const entry of entries) {
+      assert.equal(entry.width, 960);
+      assert.equal(entry.height, 540);
+      assert.equal(existsSync(join(PUBLIC_DIR, entry.src.replace(/^\//, ""))), true);
+      assert.equal(existsSync(join(PUBLIC_DIR, entry.thumb.replace(/^\//, ""))), true);
     }
   });
 
-  it("known series match v2-Workbench 2a / v2-Mobile 4k renderVals by slug and name", () => {
-    assert.equal(getSeriesCover({ slug: "agent-basics", categorySlug: "pm" }), "/covers/pm-1.webp");
-    assert.equal(getSeriesCover({ slug: "ai-native-swe", categorySlug: "pm" }), "/covers/pm-2.webp");
-    assert.equal(getSeriesCover({ slug: "sharing", categorySlug: "pm" }), "/covers/pm-3.webp");
-
-    assert.equal(getSeriesCover({ slug: "claude-code-harness", categorySlug: "deep-dive" }), "/covers/dd-1.webp");
-    assert.equal(getSeriesCover({ slug: "codex-harness", categorySlug: "deep-dive" }), "/covers/dd-2.webp");
-    assert.equal(getSeriesCover({ slug: "deepseek-harness", categorySlug: "deep-dive" }), "/covers/dd-3.webp");
-    assert.equal(getSeriesCover({ slug: "pi", categorySlug: "deep-dive" }), "/covers/dd-4.webp");
-    assert.equal(getSeriesCover({ slug: "harness-engineering", categorySlug: "deep-dive" }), "/covers/dd-5.webp");
-
-    assert.equal(getSeriesCover({ slug: "rust-bible", categorySlug: "engineering" }), "/covers/eng-1.webp");
-    assert.equal(getSeriesCover({ slug: "typescript-deep", categorySlug: "engineering" }), "/covers/eng-2.webp");
-    assert.equal(getSeriesCover({ slug: "encore", categorySlug: "engineering" }), "/covers/eng-3.webp");
-
-    assert.equal(getSeriesCover({ slug: "ai-blog-archive", categorySlug: "frontier" }), "/covers/ft-1.webp");
-    assert.equal(getSeriesCover({ slug: "ai-blog-index", categorySlug: "frontier" }), "/covers/ft-2.webp");
-
-    // 按名称回落
-    for (const [name, expected] of Object.entries(SERIES_COVER_BY_NAME)) {
-      assert.equal(getSeriesCover({ slug: "alt-slug", name, categorySlug: "pm" }), expected);
+  it("known series match COVERS entries exactly by slug", () => {
+    for (const [slug, expected] of Object.entries(COVERS)) {
+      assert.deepEqual(getSeriesCover({ slug, categorySlug: expected.category }), {
+        src: expected.src,
+        thumb: expected.thumb,
+        width: expected.width,
+        height: expected.height,
+      });
     }
-    assert.equal(Object.keys(SERIES_COVER_BY_SLUG).length, 13);
   });
 
-  it("unknown series fall back deterministically within category family", () => {
-    for (const [cat, pool] of Object.entries(COVER_FAMILIES)) {
+  it("unknown series fall back deterministically within category pool or all covers", () => {
+    const entries = Object.values(COVERS);
+    const categories = Array.from(new Set(entries.map((e) => e.category)));
+    for (const cat of categories) {
       const a1 = getSeriesCover({ slug: "brand-new-series", name: "新系列", categorySlug: cat });
       const a2 = getSeriesCover({ slug: "brand-new-series", name: "新系列", categorySlug: cat });
-      assert.equal(a1, a2);
-      assert.equal(pool.includes(a1), true);
+      assert.deepEqual(a1, a2);
+      const poolSrcs = entries.filter((e) => e.category === cat).map((e) => e.src);
+      assert.equal(poolSrcs.includes(a1.src), true);
     }
 
-    // 未知栏目也稳定回落到默认图族
-    const unknownCat = getSeriesCover({ slug: "something-new", categorySlug: "other" });
-    assert.equal(COVER_FAMILIES.pm.includes(unknownCat), true);
+    // 未知栏目也稳定回落到全量封面池
+    const unknownCat1 = getSeriesCover({ slug: "something-new", categorySlug: "other" });
+    const unknownCat2 = getSeriesCover({ slug: "something-new", categorySlug: "other" });
+    assert.deepEqual(unknownCat1, unknownCat2);
+    assert.equal(entries.some((e) => e.src === unknownCat1.src), true);
 
-    // 同一输入哈希稳定
+    // 原型属性名与空参数不抛错且返回有效封面
+    const protoKey = getSeriesCover({ slug: "toString", categorySlug: "constructor" });
+    assert.equal(entries.some((e) => e.src === protoKey.src), true);
+    const empty = getSeriesCover({});
+    assert.equal(entries.some((e) => e.src === empty.src), true);
+
     assert.equal(stableHash("new-harness"), stableHash("new-harness"));
   });
 
   it("seriesCardVariant reproduces 2a layout rules", () => {
-    // pm (3): 全部 A
     assert.equal(seriesCardVariant("pm", 0, 3), "standard");
     assert.equal(seriesCardVariant("pm", 2, 3), "standard");
 
-    // deep-dive (5 >= 4): 首卡 B (featured)，其余 A
     assert.equal(seriesCardVariant("deep-dive", 0, 5), "featured");
     assert.equal(seriesCardVariant("deep-dive", 1, 5), "standard");
     assert.equal(seriesCardVariant("deep-dive", 4, 5), "standard");
 
-    // engineering (3): 全部 C (dark)
     assert.equal(seriesCardVariant("engineering", 0, 3), "dark");
     assert.equal(seriesCardVariant("engineering", 2, 3), "dark");
 
-    // frontier (2): 两列横版
     assert.equal(seriesCardVariant("frontier", 0, 2), "horizontal");
     assert.equal(seriesCardVariant("frontier", 1, 2), "horizontal");
   });
