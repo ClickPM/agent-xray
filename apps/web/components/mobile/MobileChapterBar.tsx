@@ -73,7 +73,7 @@ export function MobileChapterBar({
           </div>
         }
       >
-        <div style={{ margin: "0 16px 16px", borderRadius: 16, background: "var(--bg-panel)", overflow: "hidden" }}>
+        <div style={{ margin: "0 16px 16px", borderRadius: 0, background: "var(--bg-panel)", overflow: "hidden" }}>
           {toc.map((h) => (
             <a
               key={h.id}

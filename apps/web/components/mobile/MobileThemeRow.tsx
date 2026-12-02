@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
  * 【为什么落在 About】移动端功能条只有两个位子,给会话与运行时;主题是一次性设置,
  * 一个月点不到一次,收进 About 的「外观」分组是它该在的地方(画板 4r 裁定)。
  *
- * 【开关配色】iOS Switch 51×31,开启态填**品牌色 #2563eb**,不用 iOS 系统绿 ——
+ * 【开关配色】iOS Switch 51×31,开启态填**品牌色 #0055ff**,不用 iOS 系统绿 ——
  * 全站只有一个强调色(画板 4r)。
  *
  * 【读写与既有那段内联脚本同一口径】`html.dark` 类 + `localStorage("xray-theme")`,
@@ -40,7 +40,7 @@ export function MobileThemeRow() {
   return (
     <div className="m-show-narrow" style={{ flexDirection: "column", marginTop: 26 }}>
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>外观</div>
-      <div style={{ background: "var(--bg-panel)", borderRadius: 16, padding: "0 16px" }}>
+      <div style={{ background: "var(--bg-panel)", borderRadius: 0, padding: "0 16px" }}>
         {/*
           ⚠️ **不要用 `<label>` 包一个受控 `<input type="checkbox">`**(本轮实测踩过):
           label 的隐式激活会把点击**再转发一次**给 input,`onChange` 因此跑两次 ——
@@ -79,7 +79,7 @@ export function MobileThemeRow() {
             style={{
               width: 51,
               height: 31,
-              borderRadius: 16,
+              borderRadius: 0,
               flex: "none",
               background: dark ? "var(--accent)" : "rgba(120,120,128,0.16)",
               transition: "background .2s ease",
@@ -93,7 +93,7 @@ export function MobileThemeRow() {
               style={{
                 width: 27,
                 height: 27,
-                borderRadius: "50%",
+                borderRadius: 0,
                 background: "#ffffff",
                 boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
                 transform: dark ? "translateX(20px)" : "translateX(0)",

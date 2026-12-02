@@ -59,7 +59,7 @@ export function MobileRssSheet({
         </div>
       }
     >
-      <div style={{ margin: "0 16px", borderRadius: 16, background: "var(--bg-panel)", overflow: "hidden" }}>
+      <div style={{ margin: "0 16px", borderRadius: 0, background: "var(--bg-panel)", overflow: "hidden" }}>
         {cats.map((rc) => (
           <div
             key={rc.url}
@@ -73,7 +73,7 @@ export function MobileRssSheet({
               padding: "10px 16px",
             }}
           >
-            <span style={{ width: 9, height: 9, borderRadius: 3, background: rc.dot, flex: "none" }} />
+            <span style={{ width: 9, height: 9, borderRadius: 0, background: rc.dot, flex: "none" }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: rc.main ? 600 : 400 }}>{rc.name}</div>
               {/* 地址单行省略;要看全量靠长按选中,所以**不能**设 user-select:none */}
@@ -98,7 +98,7 @@ export function MobileRssSheet({
                 flex: "none",
                 height: 32,
                 minWidth: 64,
-                borderRadius: 16,
+                borderRadius: 0,
                 border: "none",
                 background: copied === rc.url ? "rgba(34,197,94,0.12)" : "var(--m-fill)",
                 color: copied === rc.url ? "var(--ok-text)" : "var(--accent)",

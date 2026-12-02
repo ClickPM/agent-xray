@@ -118,8 +118,8 @@ export function MobileSessionDrawer({
           bottom: 0,
           width: DRAWER_WIDTH,
           zIndex: 7,
-          // 右两角圆角:左边贴着屏幕边缘,不需要圆角
-          borderRadius: "0 20px 20px 0",
+          // 右两角直角:v2 全站零圆角
+          borderRadius: 0,
           background: "var(--bg-panel)",
           boxShadow: "8px 0 40px rgba(0,0,0,0.18)",
           display: "flex",
@@ -131,19 +131,19 @@ export function MobileSessionDrawer({
         }}
       >
         <div style={{ flex: "none", padding: "14px 16px 10px" }}>
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em", marginBottom: 12 }}>会话</div>
+          <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.01em", marginBottom: 12 }}>会话</div>
           <button
             className="m-tap"
             onClick={onNew}
             style={{
               width: "100%",
               height: 44,
-              borderRadius: 22,
-              background: "var(--accent)",
-              color: "#ffffff",
+              borderRadius: 0,
+              background: "var(--text)",
+              color: "var(--bg-panel)",
               border: "none",
               fontSize: 15,
-              fontWeight: 600,
+              fontWeight: 500,
               fontFamily: "inherit",
             }}
           >
@@ -196,7 +196,7 @@ export function MobileSessionDrawer({
             padding: "0 16px 16px",
           }}
         >
-          <div style={{ borderRadius: 16, background: "var(--bg)", overflow: "hidden" }}>
+          <div style={{ borderRadius: 0, background: "var(--bg-panel)", overflow: "hidden" }}>
             {sessions.length === 0 && (
               <div style={{ padding: "18px 16px", fontSize: 15, color: "var(--text-muted)" }}>还没有会话</div>
             )}
@@ -236,20 +236,20 @@ export function MobileSessionDrawer({
                       alignItems: "center",
                       gap: 10,
                       padding: "0 16px",
-                      // 选中行换品牌色淡底:桌面的 #e8e8e8 在 iOS 白卡上读不出选中
+                      // 选中行换品牌色淡底:桌面的 #d5d9e2 在 iOS 白卡上读不出选中
                       // (画板 4j:保留语义、换值)。
                       //
                       // **这一层必须不透明** —— 删除按钮是常驻的绝对定位元素,靠本行盖住它、
-                      // 靠 translateX 把它露出来。直接写 `rgba(37,99,235,0.06)` 会 94% 透光:
+                      // 靠 translateX 把它露出来。直接写 `rgba(0,85,255,0.06)` 会 94% 透光:
                       // 选中的那一行**没划开也露着红色删除按钮**,行内的时间与 chevron 正好压在
                       // 「删除」二字上,且 `elementFromPoint` 打在按钮中心命中的是时间 span 而不是按钮
                       // (2026-09-08 所有者在微信 webview 上报障,合成 DOM 复刻确认)。未选中行用
-                      // 不透明的 var(--bg),所以只有选中行会犯 —— 本机验收时选中行恰好没进视野。
+                      // 不透明的 var(--bg-panel),所以只有选中行会犯 —— 本机验收时选中行恰好没进视野。
                       // 用 linear-gradient 叠一层实色而不是硬写混合后的色值:渲染结果与原来
-                      // 一字不差,且明暗两套主题各自跟着 --bg 走。
+                      // 一字不差,且明暗两套主题各自跟着 --bg-panel 走。
                       background: s.id === selected
-                        ? "linear-gradient(rgba(37,99,235,0.06), rgba(37,99,235,0.06)), var(--bg)"
-                        : "var(--bg)",
+                        ? "linear-gradient(rgba(0,85,255,0.06), rgba(0,85,255,0.06)), var(--bg-panel)"
+                        : "var(--bg-panel)",
                       transform: isSwiped ? "translateX(-84px)" : "translateX(0)",
                       transition: "transform .2s ease",
                     }}

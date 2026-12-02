@@ -129,8 +129,8 @@ export function Sheet({
           // 拖动中跟手;松手后 dragY 归零,由 transition 滑到目标档
           transform: `translateY(${Math.max(0, dragY)}px)`,
           transition: dragY === 0 ? "height .28s cubic-bezier(.32,.72,0,1), transform .28s cubic-bezier(.32,.72,0,1)" : "none",
-          background: "var(--bg)",
-          borderRadius: "20px 20px 0 0",
+          background: "var(--bg-panel)",
+          borderRadius: 0,
           boxShadow: "0 -8px 40px rgba(0,0,0,0.18)",
           display: "flex",
           flexDirection: "column",
@@ -156,7 +156,7 @@ export function Sheet({
             style={{
               width: 36,
               height: 5,
-              borderRadius: 2.5,
+              borderRadius: 999,
               background: "var(--m-grabber)",
             }}
           />
@@ -189,7 +189,7 @@ export function SegmentedControl<T extends string>({
         margin: "0 16px 8px",
         display: "flex",
         background: "var(--m-fill)",
-        borderRadius: 9,
+        borderRadius: 0,
         padding: 2,
         gap: 2,
       }}
@@ -212,8 +212,8 @@ export function SegmentedControl<T extends string>({
               fontSize: 13,
               fontWeight: active ? 600 : 400,
               color: active ? "var(--text)" : "var(--text-muted)",
-              background: active ? "var(--bg)" : "transparent",
-              borderRadius: 7,
+              background: active ? "var(--bg-panel)" : "transparent",
+              borderRadius: 0,
               padding: "6px 0",
               boxShadow: active ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
               border: "none",
