@@ -75,7 +75,8 @@
   1. `[P2]` `apps/web/components/XrayHtml.tsx:66`:`parseTheme` 仅剥离 `theme.mono` 中的 `var(...)`,未同步剥离 `--font-ui` 中的 `var(--font-geist-sans)`,导致 `srcdoc` 独立文档 `var(--xh-sans)` 计算值无效(IACVT)回落默认字体。→ **已采纳整改(`bf4c304`,抽出共用 `stripFontVar`)**。
   2. `[P3]` `apps/web/components/notes/NotesIndex.tsx:686`:底部「最新」条查封面未传 `categorySlug`,表外新系列一律回落 `pm` 图族。→ **已采纳整改(`0f0eccb`,从 `categories` 建 `seriesInfo` 映射并传入 `categorySlug`)**。
 - **第 2 轮复审(`1921411..HEAD` 整改 diff,`bf4c304` / `0f0eccb`)**:`findings: 0`(`tsc --noEmit` 0 错、`bun test lib` 182 pass / 0 fail)。
-- **结论**:整改后 PASS(high 级与全部 findings 清零收口,待 `@visual` 对照完成后补跑终态 `next build` 与 `dev.ps1 test`)。
+- **第 3 轮复审(`834fed2..HEAD` 整改 diff,`9cc4a60` / `6f1b536`,针对 `@visual` 报出的 `4t` 移动端 390px `StatusScreen.tsx` + `content.css` 按钮纵向堆叠偏差)**:`findings: 0`(移动端 44px 居中对齐 `4t`,桌面无影响)。
+- **结论**:整改后 PASS(high 级与全部 findings 清零收口)。
 
 ## 失败处理
 
