@@ -100,6 +100,12 @@ export function NotesIndex({
 }) {
   const [rssOpen, setRssOpen] = useState(false);
   const totalSeries = categories.reduce((sum, c) => sum + c.cards.length, 0);
+  const seriesInfo = new Map<string, { name: string; categorySlug: string }>();
+  for (const c of categories) {
+    for (const s of c.cards) {
+      seriesInfo.set(s.slug, { name: s.name, categorySlug: c.slug });
+    }
+  }
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto" }} className="m-page">
@@ -668,22 +674,28 @@ export function NotesIndex({
                 <span style={{ width: 6, height: 6, background: "var(--signal)", flex: "none" }} />
                 <span>最新</span>
               </div>
-              {latest.map((item) => (
-                <Link
-                  key={`${item.seriesSlug}/${item.chapterSlug}`}
-                  href={`/notes/${item.seriesSlug}/${item.chapterSlug}`}
-                  className="notes-latest-cell"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "12px 16px",
-                    textDecoration: "none",
-                    minWidth: 0,
-                  }}
-                >
-                  <img
-                    src={getSeriesCover({ slug: item.seriesSlug })}
+              {latest.map((item) => {
+                const info = seriesInfo.get(item.seriesSlug);
+                return (
+                  <Link
+                    key={`${item.seriesSlug}/${item.chapterSlug}`}
+                    href={`/notes/${item.seriesSlug}/${item.chapterSlug}`}
+                    className="notes-latest-cell"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      padding: "12px 16px",
+                      textDecoration: "none",
+                      minWidth: 0,
+                    }}
+                  >
+                    <img
+                      src={getSeriesCover({
+                        slug: item.seriesSlug,
+                        name: info?.name,
+                        categorySlug: info?.categorySlug,
+                      })}
                     alt=""
                     style={{
                       width: 64,
@@ -709,7 +721,8 @@ export function NotesIndex({
                     {item.title}
                   </span>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
