@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 import { XrayMark } from "@/components/XrayMark";
+import { IntroReplayButton } from "@/components/IntroBanner";
 import { TABS, type TabKey } from "@/lib/tabs";
 
 function ThemeToggle() {
@@ -82,7 +83,8 @@ export function GlobalNav({ visible }: { visible: readonly TabKey[] }) {
           );
         })}
       </div>
-      <div style={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
+        <IntroReplayButton />
         <ThemeToggle />
       </div>
     </div>

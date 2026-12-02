@@ -1,5 +1,6 @@
 import { Beacon } from "@/components/Beacon";
 import { GlobalNav } from "@/components/GlobalNav";
+import { IntroBannerSlot, IntroProvider } from "@/components/IntroBanner";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { visibleTabKeys } from "@/lib/tabs-server";
@@ -13,8 +14,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   // `visibleTabKeys` 用 React cache 包过,同一次请求里页面再取一次不会多打一次后端
   const visible = await visibleTabKeys();
   return (
-    <div style={{ height: "100dvh", display: "flex", flexDirection: "column" }}>
-      <GlobalNav visible={visible} />
+    <IntroProvider>
+      <div style={{ height: "100dvh", display: "flex", flexDirection: "column" }}>
+        <GlobalNav visible={visible} />
+        <IntroBannerSlot />
       {/* R-MOBILE:这一层是**移动端底部 Tab Bar 的定位容器**,桌面上完全透明。
           外层与内层的 flex 属性一致(flex:1 / minHeight:0 / column),各页原本作为
           直接 flex 子项的根 div(Workbench 的 `flex:1 minHeight:0 display:flex`、
@@ -39,6 +42,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteFooter />
       {/* pageview 打点(R8):渲染 null,不参与布局 */}
       <Beacon />
-    </div>
+      </div>
+    </IntroProvider>
   );
 }

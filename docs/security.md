@@ -503,6 +503,7 @@ R6 落地补记(2026-08-31):
 - **带 `Origin` 头的请求一律 403**。规范要求校验 Origin 防 DNS rebinding;管理面没有浏览器客户端(所有者用的是 Claude Code 这类进程内客户端,它们不发 Origin),所以「有 Origin 就拒」比维护一份随环境漂移的域名白名单更严也更省。将来真要接浏览器客户端,改成白名单并同步本条
 - **`subscriptions/listen` 显式关闭**(`maxSubscriptions: 0`)。它是 SDK 自带的,而 Claude Code 一连上来就会调(实测抓包)。开着等于在管理端点上留长连 SSE,而 Encore 网关**不把客户端断开传导进来**(见 `apps/api/trace/README.md`),那些流没有东西能收尾。管理面本无订阅需求
 - **附件是可执行文档的入口**:上传只接受 webp/png/jpeg/gif,**SVG 永不接受**(同源下的存储型 XSS);扩展名、`contentType`、文件头魔数三者必须一致;供图响应带 `X-Content-Type-Options: nosniff`
+- **R-NOTES-RICH 补记（2026-12-01 裁定，2026-12-02 发版）**：`notes_asset_put` 在原有四类图片之外接受 `text/html`（≤4 MiB）与 `.pptx`（≤20 MiB）。**SVG 仍永不接受**。HTML 不在站点同源下执行：预览 iframe 为 `sandbox="allow-scripts"` 且永不给 `allow-same-origin`；直链由 API 与 Caddy 双处下发 `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'`。PPTX 只在前端解析并安全渲染，不用 `dangerouslySetInnerHTML`。完整兜底见 §0 第 14 条。技能包口径不变：`skills_upsert` 仍不收 SVG / HTML / 二进制。
 
 R-SKILLS 补记(2026-09-03,所有者裁定;规则 9「先改文档」,同日落地 —— 判据的唯一实现在 `apps/api/shared/skill-pack.ts`,写面 `mcp/store.ts` 的 `upsertSkill` 调它,`mcp/skills.test.ts` 逐条钉住):
 

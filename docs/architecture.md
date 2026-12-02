@@ -8,7 +8,7 @@
    ▼
 Caddy :443(自动 TLS,单机反代)
    ├── /            → apps/web  Next.js(Runtime 工作台 / Notes / Skills / Source / About;/admin 已于 R6 整目录删除)
-   ├── /notes/**.webp → 按扩展名分流到 api 的 /assets/notes/…(正文配图存 Postgres,R6)
+   ├── /notes/**.{webp,png,jpeg,gif,html,htm,pptx} → 按扩展名分流到 api 的 /assets/notes/…（配图与 HTML/PPTX 附件存 Postgres；HTML 直链另下发 sandbox CSP）
    ├── /skills/*.zip  → 按扩展名分流到 api 的 /assets/skills/…(skill 目录打包下载,R-SKILLS)
    └── /api/*       → apps/api  Encore.ts :4000
                         │
@@ -24,7 +24,7 @@ Caddy :443(自动 TLS,单机反代)
                         │     ├── 对话 SSE ← session.subscribe();GET /agent/tools 工具目录;GET /agent/images 按访客供图
                         │     └── 访客 cookie 归属过滤 + 3 天保留期(R-VISITOR)
                         ├── trace 服务:GET /trace/stream(api.raw SSE ← 事件队列,推送前脱敏)
-                        ├── notes 服务:教程库查询(前端用)+ RSS + /assets/notes 正文配图供图
+                        ├── notes 服务:教程库查询(前端用)+ RSS + /assets/notes 附件供图（配图 + HTML/PPTX）
                         ├── about 服务:GET /about(about_content 只读)
                         ├── mcp 服务:无状态 MCP 管理面 /api/mcp(内容发布 / 附件 / About / LLM·搜索·生图 provider / 工具启停 / 统计查询;静态 token)
                         ├── site 服务:GET /site/tabs(顶部 tab 呈现开关的只读面,R-TABS)
@@ -55,7 +55,7 @@ Caddy :443(自动 TLS,单机反代)
 | 管理面 | **无状态 MCP server**(2026-07-28,官方 TS SDK **v2** 保留向下协商;静态 bearer token) | 2026-08-31 裁定,替代 /admin 后台(画板 3a–3e 废弃);solo 维护无需 OAuth;无 cookie 即无 CSRF 面;详见 security.md §4 |
 | MCP SDK 选型 | `@modelcontextprotocol/server` + `@modelcontextprotocol/node` **2.0.0**(不是 `@modelcontextprotocol/sdk`) | R6 实测:旧包最新版(1.30.0)的 `LATEST_PROTOCOL_VERSION` 仍是 `2025-11-25`、没有 `server/discover`;2026-07-28 由 SDK v2 以新包名提供。`createMcpHandler` 默认 `legacy:'stateless'`,同一份工具定义同时服务两个时代 |
 | LLM 凭据与模型 | 全部来自 `llm_config` 表(多 provider,key 经 AES-256-GCM 加密入库),**无引导 secret** | 2026-08-31 裁定。`agent/runtime.ts` 在冷启动与**每一轮热路径**上都读一次配置并比对指纹:**配置变了,会话在下一轮被重建到新配置上**(走空闲回收同一条重建路径,库内历史照常注入)。这条统一规则是四轮 codex review 收敛出来的——只让新会话跟上配置,会留下「已在内存的会话拿着新 key 打旧端点」这类撤销漏洞 |
-| notes 附件 | 存 Postgres,运行期由 api 供图;**镜像内不烧任何 notes 内容** | 2026-08-31 裁定。对外 URL 保持 `/notes/<系列>/<哈希>.webp` 不变(免改写存量正文);API 侧走 `/assets/notes/…`,因为 Encore 路由里 `/notes/:series/:file` 会与 `/notes/series/:slug` 撞车 |
+| notes 附件 | 存 Postgres,运行期由 api 供图;**镜像内不烧任何 notes 内容** | 2026-08-31 裁定。对外 URL 保持 `/notes/<系列>/<哈希>.webp` 不变(免改写存量正文);API 侧走 `/assets/notes/…`,因为 Encore 路由里 `/notes/:series/:file` 会与 `/notes/series/:slug` 撞车。R-NOTES-RICH（2026-12-01 裁定，2026-12-02 发版）把同一前缀扩到 `.html` / `.htm` / `.pptx`；整页预览走三段路径 `/notes/<系列>/files/<文件名>`（与两段文章页、两段附件直链互不碰撞）。约束见 security.md §0 第 14 条 |
 | Skills 内容 | 与 notes 同形:所有者经 MCP **整包**发布(`SKILL.md` + `scripts/` + `references/` 的文本文件入库 `skill_files`),读面只读、文件一律当文本渲染、zip 写入时打好存库由读面吐;**agent 侧本轮不可读**(新表不授权任何 agent 角色) | 2026-09-03 裁定,R-SKILLS 落地(迁移 `012`,`apps/api/skills/` + mcp 八个 `skills_*` 工具,判据在 `shared/skill-pack.ts`,zip 用 `fflate`);约束见 security.md §1 第 2 层 / §4 的 R-SKILLS 补记;对外 zip URL `/skills/<name>.zip`,API 侧 `/assets/skills/…`(与 notes 配图同一前缀策略) |
 | agent 使用 skills(R-SKILLS-2) | **执行不进 api 进程**:第五个容器 `skill-runner`(Python venv,`network_mode: none`),api 经 unix socket 调它,每次运行一次性进程 + tmpfs 目录;**可执行集合在代码里**(`runner/skills/` → 构建期生成 api 与容器两份同源清单),库里 `skills.agent_enabled` 只开关、且展示副本须与代码副本 sha256 一致才注入;pi 侧 `xray-guard`(`tool_call` 否决)/ `xray-skills`(`before_agent_start` 注入)两个扩展把裁决写进既有 34 事件(派生字段 `handlers`),不新增事件类型 | 2026-09-03 所有者七条裁定,同日落地(spike 留证:两个 `network_mode: none` 容器经命名卷 unix socket,bun 1.4.0 `fetch({unix})` 通;任务卡「本轮实测」);规则 9「一次性沙箱容器」措辞同日改为「独立容器可常驻 + 一次性进程」,理由与残余风险在 security.md §1 第 1 层;研究全文 `rounds/round-skills/research.md`。**生成物落在 `apps/api/shared/`**(不是任务卡写的 `agent/`):mcp 的 `skills_agent_status` 也要同一份清单,两个服务不互相 import |
 | 读访客指定网页(R-WEBFETCH) | **不是新工具,是一个 egress 档 skill**:`runner/skills/web-fetch` 经 `skill_run` 跑在 `skill-runner-egress`(同一 runner 镜像、第二个实例,只出公网)里;`xray.json` 的 `network` 字段决定路由,两个实例各自拒绝不属于自己档次的 skill;**不维护域名黑白名单**,拒的是固定内网地址段;限额与超时复用 R-SKILLS-2 的;零新工具 / 画板 / 迁移 / MCP 工具 / 前端改动 | 2026-09-03 所有者十条裁定(预研 in-process 形态同日退役),**2026-09-04 落地**(`runner/skills/web-fetch` + compose `skill-runner-egress` / `egress` 网络 / `deploy/egress-filter.sh` + `agent/skill-runner.ts` 两档路由;抽取库 `trafilatura` 及传递依赖全部 hash 钉进 `runner/requirements.txt`);任务卡 `rounds/round-webfetch/round-webfetch.md`;约束 security.md §0 威胁 7–9、§1 R-WEBFETCH 补记 |
@@ -91,4 +91,4 @@ R4 落地轨迹流后补记两条实现约束:
 
 ## 设计稿
 
-见 [design/](../design/README.md) —— 桌面 27 块(1a–1g + 2a–2t)+ 移动 26 块(4a–4z)画板静态稿 + 可交互原型(清单、计数与增删记录以 `design/README.md` 为准),token 与组件语汇以其为准。
+见 [design/](../design/README.md) —— 桌面 29 块(1a–1g + 2a–2v)+ 移动 30 块(4a–4z + 5a–5d)画板静态稿 + 可交互原型 + `design/intro/` 首页开场动画稿(清单、计数与增删记录以 `design/README.md` 为准),token 与组件语汇以其为准。

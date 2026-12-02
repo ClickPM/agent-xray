@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { MobileIntroReplayButton } from "@/components/IntroBanner";
 import { MobileSessionDrawer } from "@/components/mobile/MobileSessionDrawer";
 import { Sheet, SegmentedControl, type Detent } from "@/components/mobile/Sheet";
 import { relativeTime, type SessionSummary, type SessionUsage } from "@/lib/agent-api";
@@ -190,6 +191,7 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
             <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
           </svg>
         </button>
+        <MobileIntroReplayButton />
         {/* 中间不放站名(微信导航栏已显示 document.title),放会话状态 */}
         <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span

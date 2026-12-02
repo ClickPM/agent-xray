@@ -43,6 +43,14 @@
 | `_runtime/` | Claude Design 导出运行时(`react.js`、`react-dom.js`、`support.js`)。所有 13 份 `.dc.html` 已改为通过 `./_runtime/*` 本地引用,替代原根目录 `support.js`(原 `design/support.js` 已删除);仅本地预览时需要,主站实现不依赖它 |
 | `assets/` | 15 张生成式点阵 / 线框 / 轨道封面与头图 PNG(用于 DS 01–03、Workbench `2a`、Mobile `4k` 与 Prototype)。**注(2026-12-02 R-V2-PERF)**:生产封面已按所有者裁定用 `gpt-image-2.6` 按系列重做,`design/assets/` 里的 PNG 只作风格参考 |
 
+### 开场宣传动画(`intro/`)
+
+| 路径 | 角色 |
+|---|---|
+| `intro/index.html` | **首页开场视差动画原稿(v2,2026-12-02 归档)**:5 幕 × 2.6s 共 13s 三层视差横带(总说明 → Runtime → Notes → Skills → Source),收起 0.8s;含「跳过」「开始对话 ›」与导航栏「重播开场」按钮,支持 `prefers-reduced-motion`;生产实现按每用户每日首次打开首页播放 1 次,优化 WebP 素材放 `apps/web/public/intro/` |
+| `intro/README.md` | 动画原稿说明与接入要点 |
+| `intro/assets/` | 14 张原图 PNG(远景 `panel.png` 1600×600 + 13 张封面图 1200×675) |
+
 > **v1 历史画板增删记录(2026-08-28 – 2026-09-10 留档;v1 原稿完整存档于 git `fc18a63`)**:
 > _(以下记录的是 v1 阶段历次扩充画板时的产品裁定与几何/交互细节;v2 沿用全部功能边界、编号与交互裁定,视觉 token 与 Notes 首页图文块按 DS 01–03 及 v2 画板覆盖)_
 > - `3a–3e`(管理后台 /admin 五页)于 2026-08-31 裁定废弃(管理功能改由无前端界面的 MCP 管理服务承担,见 ROUNDS.md R6),**2026-09-02 从画布删除**;`3x` 号段作废,不再复用。

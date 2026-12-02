@@ -137,7 +137,7 @@ docker compose up -d                   # 3) 再起 api / web / caddy
 
 ## 4. Caddyfile 要点
 
-见 [deploy/Caddyfile](../deploy/Caddyfile):`/` → web、`/api/*` → api、`/notes/**.webp` 按扩展名分流到 api 供图;`/api/mcp*` 可选 IP 白名单段;全局限速可用 caddy-ratelimit 插件或前置云厂商防护。
+见 [deploy/Caddyfile](../deploy/Caddyfile):`/` → web、`/api/*` → api、`/notes/**.{webp,png,jpeg,gif,html,htm,pptx}` 按扩展名分流到 api 供图与供附件（并对 `.html/.htm` 重设 `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'`）;`/api/mcp*` 可选 IP 白名单段;全局限速可用 caddy-ratelimit 插件或前置云厂商防护。
 
 ## 5. 数据备份
 

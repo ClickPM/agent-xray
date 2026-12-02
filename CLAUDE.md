@@ -27,7 +27,7 @@ apps/api      Encore.ts 后端 **app root 在这里,不是仓库根**。服务�
               R-TABS 新增 site/ = 顶部 tab 呈现开关的只读面;R-SKILLS 新增 skills/ = 技能库只读面,
               一包文件的判据在 shared/skill-pack.ts;R-SOURCE 新增 source/ = 站点源码快照只读面,
               判据在 shared/source-pack.ts、仓库常量在 shared/source-repo.ts);本文不再逐服务记状态
-design/       设计稿终稿存档(v2 · spacexsi 设计系统:.dc.html 画板 + DS 01–03 + 可交互原型 + token 速查;v1 存档于 fc18a63)——实现时逐画板对照
+design/       设计稿终稿存档(v2 · spacexsi 设计系统:.dc.html 画板 + DS 01–03 + 可交互原型 + token 速查 + `intro/` 首页开场视差动画原稿;v1 存档于 fc18a63)——实现时逐画板对照
 deploy/       docker compose + Caddyfile + migrate.sh(预发/生产共用的部署资产,R9/R11 定稿)
 docs/         架构 / 安全 / 部署环境矩阵 / 境内轻量服务器部署 / MCP 管理面说明(mcp.md) / **生产发布记录(releases.md)**
 rounds/       轮次任务卡与管理产出(约定见 rounds/README.md);roadmap 在根 ROUNDS.md
@@ -200,7 +200,7 @@ dev.ps1       Windows 本地 encore 唯一入口(规则 1)
       **二级页(`4m` / `4p`–`4q`)的常驻功能条一个像素不动**。已认的残余风险:移动端首页(Runtime,自身不滚动)不再显示备案号;更稳的变体(Notes / Skills 页尾也挂)记 `rounds/BACKLOG.md`。
       拆解 `rounds/round-mobile2/round-mobile2.md`,提示词 `rounds/round-mobile2/design-prompt.md`。
     - **2026-12-01 修订(R-PI-UPGRADE;分支 `round-pi-upgrade`)**:所有者裁定升级 pi 内核至 `1.7.0`(对齐 `@agegr/pi-web@0.20.0`),四项裁定:① 41 种扩展事件全量观测 + 白名单脱敏、高频事件降采样;② 开放内置 `codemode`(`models: false`),显式禁用内置 MCP(`excludeTools: ["mcp__*"]`);③ 开放内置 `subagent`(仅 `researcher` 角色,只读工具集);④ Runtime tab 跟进 `pi-web v0.20.0` 聊天渲染/输入流式/新交互改进,**缺设计稿本次直接豁免**(允许复用 `pi-web` 交互样式逻辑,圆角/配色/线条对齐主站 `globals.css` tokens,Notes/Skills/Source/About 四 tab 零改动)。安全补记写入 `docs/security.md` §1/§2,拆解见 `rounds/round-pi-upgrade/round-pi-upgrade.md`。
-    - **2026-12-02 修订(R-V2;分支 `round-v2`)**:所有者裁定整站前端按 v2(spacexsi 设计系统)换肤。**画板数量与编号一概不变**(桌面 `1a–1g` + `2a–2v` 共 29 块、移动 `4a–4z` + `5a–5d` 共 30 块 + 可交互原型,v1 原稿存档于 git `fc18a63`),**严禁新增任何产品功能**。同轮写入的 `Agent X-Ray DS 01–03` 只是视觉规范参考(色彩/字体/组件/图像/动效/映射表),**不是**功能边界;仅 Notes 首页(`2a` / `4k`)手工重做为图文块(不含新功能/新后端字段)。v2 的 `Agent Runtime Workbench.dc.html` 为 **269,228 字节**(经 zip 导出完整入库),已超过 DesignSync 256 KiB(`262,144` B)截断线,待所有者后续拆文件前勿再经 DesignSync 直接拉写。拆解见 `rounds/round-v2/round-v2.md`。
+    - **2026-12-02 修订(R-V2;分支 `round-v2`)**:所有者裁定整站前端按 v2(spacexsi 设计系统)换肤。**画板数量与编号一概不变**(桌面 `1a–1g` + `2a–2v` 共 29 块、移动 `4a–4z` + `5a–5d` 共 30 块 + 可交互原型,v1 原稿存档于 git `fc18a63`),**严禁新增任何产品功能**。同轮写入的 `Agent X-Ray DS 01–03` 只是视觉规范参考(色彩/字体/组件/图像/动效/映射表),**不是**功能边界;仅 Notes 首页(`2a` / `4k`)手工重做为图文块(不含新功能/新后端字段)。v2 的 `Agent Runtime Workbench.dc.html` 为 **269,228 字节**(经 zip 导出完整入库),已超过 DesignSync 256 KiB(`262,144` B)截断线,待所有者后续拆文件前勿再经 DesignSync 直接拉写。拆解见 `rounds/round-v2/round-v2.md`。首页开场宣传动画稿归档于 `design/intro/`(每日首次打开首页播放 1 次,保留重播按钮)。
     - **画板编号只增不改**,与本节硬性规则同一约定:`3x` 号段作废后不复用;**桌面**新画板从 `2w` 顺延
       (`1a–1g`、`2a–2v` 已用,**`2u–2v` 已于 2026-09-09 并入(R-CARDS-2,新文件 `Agent X-Ray Cards 2.dc.html`)**;`2n–2p` 在单独的 `Agent X-Ray Source.dc.html` 里;**`2q–2r` 已于 2026-09-08 并入(R-CROSSLINK,新文件 `Agent X-Ray Crosslink.dc.html`)、`2s–2t` 已于 2026-09-09 并入(R-CARDS,新文件 `Agent X-Ray Cards.dc.html`)**,各放新文件,
       两轮若调换顺序编号也不调换),**移动端**占 `4x` 段(`4a`–`4z` **已全部用完**;**`4v–4x` 已于 2026-09-08 并入(R-CROSSLINK)、`4y–4z` 已于 2026-09-09 并入(R-CARDS)**;`4z` 之后的号段由所有者定,

@@ -34,6 +34,15 @@ R5 的 `tools/notes-sync` 管道与 sync-notes skill 已随 R6 删除(存量数�
   唯一可靠的区分是扩展名。Next 的数组式 `rewrites` 属 afterFiles,在**动态路由之前**生效 ——
   写成 `/notes/:series/:file` 会把文章页一并劫走。
 
+## 已实现(R-NOTES-RICH)
+
+- 迁移 017：`notes_assets.title`（可选标题，≤256 字，用于系列「附件与演示」与独立预览页标题）。
+- `GET /notes/series/:slug` 增加 `attachments`（仅返回 HTML / PPTX 附件，正文配图不混入）。
+- 新增 `GET /notes/series/:series/assets/:file` 元信息接口（用于预览页获取标题与类型）。
+- `GET /assets/notes/:series/:file` 除既有配图外，提供 HTML（强制下发 `Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'none'` 与 `X-Content-Type-Options: nosniff`，支持 `?download=1`）与 PPTX（支持 `?download=1`）。
+- 对外直链仍是 `/notes/<系列>/<文件名>`；独立预览页在前端 `/notes/<系列>/files/<文件名>`。
+- 文章页地址无扩展名、直链为两段带扩展名、预览页为三段 `/files/`，靠扩展名与段数分流，三者不撞车。
+
 ## pi 只读工具组在哪(R7 落地,**不在本服务**)
 
 `notes_list_series` / `notes_get_chapter` / `notes_search` 实现在

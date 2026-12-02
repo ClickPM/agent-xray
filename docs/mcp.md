@@ -116,10 +116,10 @@
    - 每一个写工具调用均被审计外壳包裹，记录操作时间、Client IP、操作工具名、脱敏后的入参摘要、执行耗时与执行结果（`success` / `error`）。
    - 审计写入采用旁路模式，即使审计写入异常也不会让主写业务失败抛 500。
 5. **附件与上传三重防护**：
-   - 限制请求体上限 `bodyLimit: 8388608`（8 MiB）；
-   - 文件大小限制：正文单图最大 4 MiB，Skill 单文件最大 256 KB / 整包最大 512 KB；
-   - 三重一致性校验：扩展名、`contentType` 与文件二进制魔数（Magic Number）必须严格匹配；
-   - **严格禁止 SVG 上传**（防止存储型 XSS）。
+   - 限制请求体上限 `bodyLimit: 31457280`（30 MiB；R-NOTES-RICH 起为 20 MiB PPTX 的 base64 膨胀留余量，见 `apps/api/mcp/endpoint.ts`）；
+   - 文件大小限制：图片与 HTML 最大 4 MiB，PPTX 最大 20 MiB；Skill 单文件最大 256 KB / 整包最大 512 KB；
+   - 一致性校验：扩展名与 `contentType` 必须自洽。图片核文件头魔数；HTML 校验有效 UTF-8 且拒绝二进制伪装；PPTX 核 ZIP 魔数、必含 `[Content_Types].xml` 与 `ppt/presentation.xml`，并防解压炸弹（条目 ≤ 2000、解压 ≤ 100 MiB）；
+   - **严格禁止 SVG 上传**（防止同源存储型 XSS）。HTML 允许脚本，但预览与直链都在 opaque origin 沙箱里运行，见 `docs/security.md` §0 第 14 条。
 6. **显式关闭长连订阅**：
    - 配置 `maxSubscriptions: 0`，主动拒掉 `subscriptions/listen`，防止底层网络断开无法传导致连接泄漏。
 

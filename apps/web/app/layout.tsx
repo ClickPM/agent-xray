@@ -4,6 +4,7 @@ import "./globals.css";
 import "./styles/mobile-shell.css";
 import "./styles/content.css";
 import "./styles/runtime.css";
+import "./styles/intro.css";
 
 // 自托管 Geist 与 Geist Mono(R-V2)。next/font/local 把 woff2 编进构建产物,
 // 与页面同源同连接,断外网也不影响渲染(取代早期 Google Fonts 与 R9 等宽字体)。

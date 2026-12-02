@@ -15,6 +15,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/intro/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ];
   },
   // 本地开发代理:/api/* → encore run :4000(strip /api,与 deploy/Caddyfile 的
