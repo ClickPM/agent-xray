@@ -19,14 +19,14 @@ import { Bar } from "@/components/Skeleton";
 import { useIsMobile } from "@/lib/use-mobile";
 import { buildSrcdoc, clampHeight, sanitizeFragment, type FrameTheme } from "@/lib/xray-html";
 
-/** 帧的外框 = 2c 代码块 / 2m 展开体那一枚:r7 + 1px 中性描边;marginTop 14 是会话区节奏 */
+/** 帧的外框 = 2c 代码块 / 2m 展开体那一枚:直角 + 1px 中性描边 + 白底;marginTop 14 是会话区节奏 */
 const frame: CSSProperties = {
   display: "block",
   width: "100%",
   boxSizing: "border-box",
   border: "1px solid var(--border)",
-  borderRadius: 7,
-  background: "var(--bg)",
+  borderRadius: 0,
+  background: "var(--bg-panel)",
   marginTop: 14,
 };
 
@@ -55,15 +55,19 @@ function useThemeSnapshot(): string | null {
 }
 
 /**
- * 快照 → 主题对象。等宽字体那一项要把 Next 注入的 `var(--font-jetbrains-mono)` 去掉:那个 `@font-face` 只在父文档里声明,
- * 帧是另一个文档、CSP 也不放字体请求,留着只会让帧里出现一个解析不了的家族名;剩下的 `"JetBrains Mono", monospace` 在装了同款字体的机器上照常命中。
+ * 快照 → 主题对象。两项字体栈都要把 Next 注入的 `var(--font-*)` 去掉:那个 `@font-face` 只在父文档里声明,
+ * 帧是另一个文档、CSP 也不放字体请求,留着会让整条 `font:` 声明因未定义变量而失效(IACVT);
+ * 剩下的 `"Geist Mono", ui-monospace, monospace` 与 `"Geist", "PingFang SC", ...` 在装了对应字体的机器上照常命中,否则回落到系统栈。
  */
+const stripFontVar = (value: string, fallback: string) =>
+  value.replace(/var\([^)]*\)\s*,?\s*/g, "").trim() || fallback;
+
 function parseTheme(snapshot: string): FrameTheme {
   const parts = snapshot.split(SEP);
   const theme = {} as FrameTheme;
   THEME_VARS.forEach(([k], i) => { theme[k] = parts[i] ?? ""; });
-  theme.mono = theme.mono.replace(/var\([^)]*\)\s*,?\s*/g, "").trim() || '"JetBrains Mono", monospace';
-  theme.sans = theme.sans || "sans-serif";
+  theme.mono = stripFontVar(theme.mono, '"Geist Mono", ui-monospace, monospace');
+  theme.sans = stripFontVar(theme.sans, '"Geist", "PingFang SC", "Microsoft YaHei", sans-serif');
   return theme;
 }
 
@@ -103,9 +107,9 @@ export const XrayHtmlSkeleton = memo(function XrayHtmlSkeleton({ declared }: { d
   const height = clampHeight(declared, mobile);
   return (
     <div className="xhtml-frame" data-xray-html="skeleton" aria-busy="true" style={{ ...frame, height, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12, overflow: "hidden" }}>
-      <Bar w="100%" h={11} pulse />
-      <Bar w="100%" h={11} />
-      <Bar w="58%" h={11} />
+      <Bar w="100%" h={11} radius={0} pulse />
+      <Bar w="100%" h={11} radius={0} />
+      <Bar w="58%" h={11} radius={0} />
     </div>
   );
 });

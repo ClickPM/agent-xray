@@ -63,7 +63,7 @@ export function PlantUmlBlock({
   const canRender = !streaming && code.trim().length > 0;
 
   return (
-    <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden", background: "var(--bg)" }}>
+    <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden", background: "var(--bg)" }}>
       <div
         style={{
           padding: "5px 10px",
@@ -75,7 +75,7 @@ export function PlantUmlBlock({
           gap: 8,
         }}
       >
-        <span style={{ ...mono(10, 600), color: "var(--text-dim)", textTransform: "uppercase" }}>{lang || "plantuml"}</span>
+        <span style={{ ...mono(10, 500), color: "var(--text-dim)", textTransform: "uppercase" }}>{lang || "plantuml"}</span>
         {canRender && (
           <button
             type="button"
@@ -83,7 +83,7 @@ export function PlantUmlBlock({
             style={{
               height: 22,
               padding: "0 8px",
-              borderRadius: 5,
+              borderRadius: 0,
               border: "1px solid var(--border)",
               background: "var(--bg)",
               color: previewVisible ? "var(--text-muted)" : "var(--accent)",
@@ -142,7 +142,7 @@ export function PlantUmlBlock({
                   referrerPolicy="no-referrer"
                   onLoad={() => setLoaded(true)}
                   onError={() => setImgError(true)}
-                  style={{ maxWidth: "100%", height: "auto", display: "block", borderRadius: 4, background: "#ffffff", padding: 6 }}
+                  style={{ maxWidth: "100%", height: "auto", display: "block", borderRadius: 0, background: "#ffffff", padding: 6 }}
                 />
               </button>
             </>
@@ -174,7 +174,7 @@ export function PlantUmlBlock({
               overflow: "auto",
               background: "var(--bg)",
               border: "1px solid var(--border)",
-              borderRadius: 8,
+              borderRadius: 0,
               padding: 16,
               display: "flex",
               flexDirection: "column",
@@ -182,14 +182,14 @@ export function PlantUmlBlock({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <span style={{ ...mono(11, 600), color: "var(--text-muted)" }}>PLANTUML PREVIEW</span>
+              <span style={{ ...mono(11, 500), color: "var(--text-muted)" }}>PLANTUML PREVIEW</span>
               <button
                 type="button"
                 onClick={() => setZoomOpen(false)}
                 style={{
                   height: 24,
                   padding: "0 8px",
-                  borderRadius: 5,
+                  borderRadius: 0,
                   border: "1px solid var(--border)",
                   background: "var(--bg-panel)",
                   color: "var(--text-muted)",
@@ -205,7 +205,7 @@ export function PlantUmlBlock({
               src={current.url}
               alt="PlantUML 图表"
               referrerPolicy="no-referrer"
-              style={{ maxWidth: "100%", height: "auto", display: "block", background: "#ffffff", borderRadius: 6, padding: 8 }}
+              style={{ maxWidth: "100%", height: "auto", display: "block", background: "#ffffff", borderRadius: 0, padding: 8 }}
             />
           </div>
         </div>

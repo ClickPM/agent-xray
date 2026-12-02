@@ -46,7 +46,7 @@ describe("Timeline 行(画板 1a 第 1043 行的拦截行)", () => {
     assert.equal(row.detail?.extension, "xray-guard");
     assert.match(row.detail!.returned, /"block":true/);
     assert.equal(row.detail?.diff, "(已拦截 — 工具未执行)");
-    assert.equal(row.color, "#ef4444");
+    assert.equal(row.color, "#ef4343");
   });
 
   it("放行的 tool_call:无徽标无注记;详情卡 extension = xray-guard、returned = undefined", () => {
@@ -74,7 +74,7 @@ describe("Timeline 行(画板 1a 第 1043 行的拦截行)", () => {
     assert.equal(row.detail?.extension, "xray-skills");
     assert.match(row.detail!.returned, /"systemPromptDelta":812/);
     assert.equal(row.detail?.diff, "systemPrompt: +812 chars");
-    assert.equal(row.color, "#2563eb");
+    assert.equal(row.color, "#0055ff");
   });
 
   it("回归:无 handlers 的事件与今天的输出逐字段相同(观测者文案)", () => {
@@ -114,7 +114,7 @@ describe("Chain View(画板 1c)", () => {
     assert.equal(chain.steps.length, 1);
     assert.equal(chain.steps[0].name, "xray-skills");
     assert.equal(chain.steps[0].badge, "追加");
-    assert.equal(chain.steps[0].badgeColor, "#f9c22e");
+    assert.equal(chain.steps[0].badgeColor, "#e7b008");
     assert.deepEqual(chain.steps[0].lines.map((l) => l.text), ["systemPrompt += 812 chars", "skills: [encore-api, text-tools]"]);
   });
 

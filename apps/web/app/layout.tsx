@@ -1,21 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./styles/mobile-shell.css";
+import "./styles/content.css";
+import "./styles/runtime.css";
 
-// 自托管 JetBrains Mono(R9)。原先这里是一张指向 fonts.googleapis.com 的
-// **渲染阻塞样式表**,境内首访会挂在字体请求超时上(架构评审 2026-08-29 的 P1-4)。
-// next/font/local 把 woff2 编进构建产物,与页面同源同连接,断外网也不影响渲染。
-// 字体本身、字重、字号一律不变(CLAUDE.md 规则 7:只换取数来源,不动样式)。
-// 子集与版本的取舍见 app/fonts/README.md。
-const jetbrainsMono = localFont({
-  src: "./fonts/JetBrainsMono-latin.woff2",
-  // 变量字体,一份文件覆盖设计稿用到的 400/500/600/700
-  weight: "100 800",
+// 自托管 Geist 与 Geist Mono(R-V2)。next/font/local 把 woff2 编进构建产物,
+// 与页面同源同连接,断外网也不影响渲染(取代早期 Google Fonts 与 R9 等宽字体)。
+// 来源与版本取舍见 app/fonts/README.md。
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  weight: "100 900",
   style: "normal",
   display: "swap",
-  variable: "--font-jetbrains-mono",
-  // 落到 --font-mono 后半段那几个系统等宽字体上,与自托管前的回退链同口径
-  fallback: ["Noto Sans Mono", "Consolas", "ui-monospace", "monospace"],
+  variable: "--font-geist-sans",
+  fallback: ["PingFang SC", "Microsoft YaHei", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+});
+
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-geist-mono",
+  fallback: ["ui-monospace", "SFMono-Regular", "Noto Sans Mono", "Consolas", "monospace"],
 });
 
 export const metadata: Metadata = {
@@ -42,8 +51,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1a1a" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121212" },
   ],
 };
 
@@ -53,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" className={jetbrainsMono.variable} suppressHydrationWarning>
+    <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

@@ -12,6 +12,13 @@ function origin(sourceType: "own" | "curated", repo: string): string {
   return sourceType === "own" ? `@${repo.split("/")[0]}` : repo;
 }
 
+const CAT_DOT: Record<string, string> = {
+  framework: "var(--cat-pm)",
+  workflow: "var(--cat-deep-dive)",
+  review: "var(--cat-engineering)",
+  writing: "var(--cat-frontier)",
+};
+
 export default async function SkillsPage() {
   // R-TABS:Skills tab 被隐藏时,它的地址在站点上不存在(404,不重定向 —— 见 lib/tabs-server.ts)
   await requireVisibleTab("skills");
@@ -22,7 +29,7 @@ export default async function SkillsPage() {
   const cats: IndexCategory[] = categories.map((c) => ({
     slug: c.slug,
     name: c.name,
-    dot: c.dot,
+    dot: CAT_DOT[c.slug] ?? c.dot,
     cards: c.skills.map((s) => ({
       name: s.name,
       sourceType: s.sourceType,

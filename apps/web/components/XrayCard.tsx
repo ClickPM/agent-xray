@@ -52,7 +52,7 @@ import {
 const frame: CSSProperties = {
   background: "var(--bg-subtle)",
   border: "1px solid var(--border)",
-  borderRadius: 6,
+  borderRadius: 0,
   overflow: "hidden",
   marginTop: 14,
   // `@container` 的度量根:卡内宽 = 这个盒子的内容宽(globals.css 里的 `.xcard` 只补 container-type,不写别的)
@@ -140,7 +140,7 @@ function Stat({ body, hasTitle }: { body: StatBody; hasTitle: boolean }) {
           style={{ padding: `${hasTitle ? 2 : 10}px 12px 12px`, boxSizing: "border-box", ...(i === 0 ? {} : { borderLeft: "1px solid var(--border)" }) }}
         >
           <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-            <span style={{ ...mono(22, 650), color: "var(--text)", letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>{it.value}</span>
+            <span style={{ ...mono(22, 500), color: "var(--text)", letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>{it.value}</span>
             {it.unit !== undefined && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{it.unit}</span>}
           </div>
           <div style={{ fontSize: 12, color: "var(--text)", marginTop: 3 }}>{it.label}</div>
@@ -278,7 +278,7 @@ function Tabs({ body, hasTitle, renderLeaf }: { body: TabsBody; hasTitle: boolea
         <div
           role="tablist"
           className="xcard-tabs"
-          style={{ display: "inline-flex", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 7, padding: 2, gap: 2 }}
+          style={{ display: "inline-flex", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, padding: 2, gap: 2 }}
         >
           {body.tabs.map((t, i) => {
             const on = i === active;
@@ -293,8 +293,8 @@ function Tabs({ body, hasTitle, renderLeaf }: { body: TabsBody; hasTitle: boolea
                 onMouseEnter={(e) => { if (!on) e.currentTarget.style.color = "var(--accent)"; }}
                 onMouseLeave={(e) => { if (!on) e.currentTarget.style.color = "var(--text-muted)"; }}
                 style={{
-                  fontFamily: "inherit", fontSize: 12, fontWeight: on ? 600 : 400, padding: "4px 14px", borderRadius: 5,
-                  background: on ? "var(--bg)" : "transparent", color: on ? "var(--accent)" : "var(--text-muted)",
+                  fontFamily: "inherit", fontSize: 13, fontWeight: on ? 600 : 400, padding: "5px 10px", borderRadius: 0,
+                  background: on ? "var(--bg-panel)" : "transparent", color: on ? "var(--accent)" : "var(--text-muted)",
                   borderWidth: 1, borderStyle: "solid", borderColor: on ? "var(--border)" : "transparent",
                   cursor: "pointer", whiteSpace: "nowrap",
                 }}
@@ -321,8 +321,8 @@ function Prompt({ text, hasTitle }: { text: string | undefined; hasTitle: boolea
 function Indicator({ on, multiple }: { on: boolean; multiple: boolean }) {
   const box: CSSProperties = {
     width: 15, height: 15, flex: "none", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center",
-    borderRadius: multiple ? 4 : "50%", border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
-    background: multiple && on ? "var(--accent)" : "var(--bg)",
+    borderRadius: multiple ? 0 : "50%", border: `1px solid ${on ? "var(--accent)" : "var(--border)"}`,
+    background: multiple && on ? "var(--accent)" : "var(--bg-panel)",
   };
   return (
     <span className="xcard-ind" style={box} aria-hidden="true">
@@ -426,8 +426,8 @@ function Choice({ body, hasTitle, busy, onSend, footerLinks }: { body: ChoiceBod
 
 /** 输入框 = 1a 底部那一枚的缩小版(画板 2u:1px `--border`、r7、32 高、13px,聚焦描边转品牌色);锁定态底色降一档、不可点 */
 const fieldBox: CSSProperties = {
-  display: "block", width: "100%", height: 32, boxSizing: "border-box", background: "var(--bg)", color: "var(--text)",
-  border: "1px solid var(--border)", borderRadius: 7, padding: "0 10px", fontFamily: "inherit", fontSize: 13, outline: "none",
+  display: "block", width: "100%", height: 32, boxSizing: "border-box", background: "var(--bg-panel)", color: "var(--text)",
+  border: "1px solid var(--border)", borderRadius: 0, padding: "0 10px", fontFamily: "inherit", fontSize: 13, outline: "none",
 };
 
 /**
@@ -599,12 +599,12 @@ export function XrayCardSkeleton() {
   return (
     <div className="xcard" style={frame} data-xray-card="skeleton" aria-busy="true">
       <div style={{ padding: "9px 12px 8px" }}>
-        <Bar w={210} h={12} radius={6} tone="onGrey" pulse style={{ maxWidth: "100%" }} />
+        <Bar w={210} h={12} radius={0} tone="onGrey" pulse style={{ maxWidth: "100%" }} />
       </div>
       <div style={{ padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 9 }}>
-        <Bar w="100%" h={11} tone="onGrey" />
-        <Bar w="100%" h={11} tone="onGrey" />
-        <Bar w="62%" h={11} tone="onGrey" />
+        <Bar w="100%" h={11} radius={0} tone="onGrey" />
+        <Bar w="100%" h={11} radius={0} tone="onGrey" />
+        <Bar w="62%" h={11} radius={0} tone="onGrey" />
       </div>
     </div>
   );

@@ -29,8 +29,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#f4f5f6",
+    theme_color: "#f4f5f6",
     icons: [
       // `app/icon.svg` 是 Next 的 metadata 文件约定,浏览器 tab 用它;
       // manifest 这边要位图,三张都由 `components/XrayMark.tsx` 的同一图形导出

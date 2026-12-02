@@ -79,7 +79,7 @@ export default async function ArticlePage({
             <span style={{ color: "var(--text-muted)" }}>{crumb(data.label, pinned)}</span>
           </div>
 
-          <h1 style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.4, marginTop: 18, marginBottom: 0 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.4, marginTop: 18, marginBottom: 0 }}>
             {data.title}
           </h1>
           <div style={{ ...mono(11), color: "var(--text-dim)", marginTop: 8 }} className="m-chapter-meta">

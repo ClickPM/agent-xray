@@ -213,11 +213,11 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
         >
           <span
             style={{
-              display: "flex", alignItems: "center", gap: 6, height: 30, borderRadius: 15,
-              background: runtimeOpen ? "var(--accent)" : "var(--m-fill)",
-              color: runtimeOpen ? "#ffffff" : "var(--accent)",
+              display: "flex", alignItems: "center", gap: 6, height: 30, borderRadius: 0,
+              background: runtimeOpen ? "var(--text)" : "var(--m-fill)",
+              color: runtimeOpen ? "var(--bg-panel)" : "var(--accent)",
               padding: eventCount > 0 ? "0 8px 0 12px" : "0 12px",
-              fontSize: 13, fontWeight: 600,
+              fontSize: 13, fontWeight: runtimeOpen ? 500 : 600,
             }}
           >
             运行时
@@ -226,8 +226,8 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
                 style={{
                   ...mono(10, 600),
                   color: runtimeOpen ? "var(--accent)" : "#ffffff",
-                  background: runtimeOpen ? "#ffffff" : "var(--accent)",
-                  borderRadius: 9, padding: "2px 6px", fontVariantNumeric: "tabular-nums",
+                  background: runtimeOpen ? "var(--bg-panel)" : "var(--accent)",
+                  borderRadius: 0, padding: "2px 6px", fontVariantNumeric: "tabular-nums",
                 }}
               >
                 {eventCount}
@@ -264,7 +264,7 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
           }}
           placeholder="和 agent 说点什么…"
           style={{
-            flex: 1, minWidth: 0, minHeight: INPUT_MIN, borderRadius: 20,
+            flex: 1, minWidth: 0, minHeight: INPUT_MIN, borderRadius: 0,
             background: "var(--m-fill)", border: "none",
             // 画板 4v:padding 9/16 + 行高 1.375 —— 9 + 16×1.375 + 9 = 40,
             // 正好是静息高度,所以换成 textarea 之后单行态与改动前一个像素不差
@@ -284,10 +284,12 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
           disabled={streaming}
           aria-label={streaming ? "生成中" : "发送"}
           style={{
-            width: 40, height: 40, flex: "none", borderRadius: 20,
-            background: "var(--accent)", color: "#ffffff", border: "none",
+            width: 40, height: 40, flex: "none", borderRadius: 0,
+            background: streaming ? "var(--m-fill)" : "var(--text)",
+            color: streaming ? "var(--text-dim)" : "var(--bg-panel)",
+            border: "none",
             display: "flex", alignItems: "center", justifyContent: "center",
-            opacity: streaming ? 0.6 : 1,
+            cursor: streaming ? "default" : undefined,
           }}
         >
           {streaming ? (
@@ -320,7 +322,7 @@ export function MobileWorkbench(props: MobileWorkbenchProps) {
               </span>
               <span style={{ ...mono(11), color: "var(--text-dim)" }}>·</span>
               <span style={{ ...mono(11), color: "var(--text-dim)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#16a34a" }} />
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--ok-text)" }} />
                 {formatCtx(usage?.ctxPercent)}
               </span>
               <span style={{ ...mono(11), color: "var(--text-dim)" }}>·</span>

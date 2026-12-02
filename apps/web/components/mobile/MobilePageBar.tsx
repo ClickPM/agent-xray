@@ -12,8 +12,8 @@ import { useIsMobile } from "@/lib/use-mobile";
  * 折行数、安全区变。量元素比量常数稳:`title.bottom <= bar.bottom` 就是
  * 「大标题已经整块滚到条的下边缘之上」,320 / 430 与横屏都不用另配数。
  *
- * 【为什么用 `.m-h1` 找标题】三个一级页的大标题都挂着这个类(globals.css 里
- * 34/700 那条规则就是按它写的),等于现成的契约;找不到时**退回「条常驻」**
+ * 【为什么用 `.m-h1` 找标题】三个一级页的大标题都挂着这个类(content.css 里
+ * 34/500 那条规则就是按它写的),等于现成的契约;找不到时**退回「条常驻」**
  * ——宁可多一条空条,也不能把条里的动作(Notes 的 RSS)永久藏掉。
  *
  * 【为什么监听 document 的捕获阶段】与 `MobileTabBar` 的 `useHideOnScroll` 同一
@@ -220,7 +220,7 @@ export function MobileBarButton({
         style={{
           width: 30,
           height: 30,
-          borderRadius: 15,
+          borderRadius: 0,
           background: "var(--m-fill)",
           display: "flex",
           alignItems: "center",

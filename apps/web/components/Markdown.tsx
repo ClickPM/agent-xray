@@ -31,14 +31,14 @@ import { PptxPreview } from "@/components/notes/PptxPreview";
 import { parseNotesDocumentUrl, type NotesDocRef } from "@/lib/notes-media";
 import { normalizeChatMarkdown, hasBoxDrawingChars, splitStreamingBlocks } from "@/lib/markdown-enhance";
 // KaTeX 自带样式表:字体文件由构建产物同源提供(不连 CDN,与 app/layout.tsx
-// 自托管 JetBrains Mono 同一个理由 —— 境内首访不能挂在外域字体请求上)。
+// 自托管 Geist 字体同一个理由 —— 境内首访不能挂在外域字体请求上)。
 import "katex/dist/katex.min.css";
 
 /** 画板 2c 的行内代码样式 */
 const inlineCode: CSSProperties = {
   font: "400 12px var(--font-mono)",
   background: "var(--bg-subtle)",
-  borderRadius: 4,
+  borderRadius: 0,
   padding: "1px 5px",
 };
 
@@ -407,7 +407,7 @@ export function Markdown({
     blockquote: ({ children }) => (
       <blockquote
         style={{
-          borderLeft: "3px solid #b6bac2", borderRadius: "0 6px 6px 0", background: "var(--bg-subtle)",
+          borderLeft: "3px solid #a9b2bc", borderRadius: 0, background: "var(--bg-subtle)",
           padding: "10px 14px", margin: "22px 0 0", fontSize: 14, lineHeight: 1.7, color: "var(--text-muted)",
         }}
       >
@@ -433,7 +433,7 @@ export function Markdown({
           alt={alt ?? ""}
           style={{
             display: "block", maxWidth: "100%", height: "auto", marginTop: 14,
-            border: "1px solid var(--border)", borderRadius: 7,
+            border: "1px solid var(--border)", borderRadius: 0,
           }}
         />
       );
@@ -444,7 +444,7 @@ export function Markdown({
     },
     pre: chat ? ChatFencePre : mermaid ? notesPre : plainPre,
     table: ({ children }) => (
-      <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 7, overflowX: "auto" }}>
+      <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 0, overflowX: "auto" }}>
         <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13, lineHeight: 1.6 }}>
           {children}
         </table>

@@ -25,7 +25,7 @@ export interface IndexCategory {
   cards: IndexSkill[];
 }
 
-/** 出处微徽标的两种颜色(design/README.md:自研=#2563eb · 精选=#9ca3af,沿用既有 token) */
+/** 出处微徽标的两种颜色(design/README.md:自研=#0055ff · 精选=#7d8187,沿用既有 token) */
 const BADGE_COLOR = { own: "var(--accent)", curated: "var(--text-dim)" } as const;
 const BADGE_TEXT = { own: "自研", curated: "精选" } as const;
 
@@ -51,7 +51,7 @@ export function SkillsIndex({
         <MobilePageBar collapseTitle="Skills" />
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 20, fontWeight: 650 }} className="m-h1">Skills · 技能库</div>
+            <div style={{ fontSize: 20, fontWeight: 500 }} className="m-h1">Skills · 技能库</div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 6 }}>
               我在 agent 开发里反复用到的 skill:自己写的与精选的第三方都在这里,每个都能看目录、读文件、一条命令装进 Claude Code / Codex。
             </div>
@@ -61,7 +61,7 @@ export function SkillsIndex({
         {categories.map((cat) => (
           <div key={cat.slug} style={{ marginTop: 32 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <span style={{ width: 10, height: 10, borderRadius: 4, background: cat.dot }} />
+              <span style={{ width: 10, height: 10, borderRadius: 0, background: cat.dot }} />
               <span style={{ fontSize: 13, fontWeight: 600 }}>{cat.name}</span>
               <span style={{ ...mono(11), color: "var(--text-dim)" }}>{cat.slug}</span>
             </div>
@@ -71,11 +71,11 @@ export function SkillsIndex({
                   key={c.name}
                   href={`/skills/${c.name}`}
                   style={{
-                    background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 7,
+                    background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0,
                     padding: 14, cursor: "pointer", boxSizing: "border-box", display: "block",
                     color: "var(--text)", textDecoration: "none",
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.borderColor = "rgba(37,99,235,0.35)"; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.borderColor = "rgba(0,85,255,0.35)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "var(--bg-panel)"; e.currentTarget.style.borderColor = "var(--border)"; }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

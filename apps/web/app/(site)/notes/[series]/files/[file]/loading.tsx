@@ -12,13 +12,13 @@ export default function NotesFileLoading() {
           <div style={{ flex: 1 }} />
           <LoadingNote className="m-hide-narrow" />
         </div>
-        <Line h={31} style={{ marginTop: 18 }}><Bar w={360} h={22} radius={6} pulse /></Line>
+        <Line h={31} style={{ marginTop: 18 }}><Bar w={360} h={22} radius={0} pulse /></Line>
         <Line h={15} style={{ marginTop: 8 }}><Bar w={240} h={10} /></Line>
         <div
           style={{
             marginTop: 20,
             border: "1px solid var(--border)",
-            borderRadius: 7,
+            borderRadius: 0,
             overflow: "hidden",
           }}
         >

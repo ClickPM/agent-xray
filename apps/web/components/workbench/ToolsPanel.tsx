@@ -24,14 +24,14 @@ import { mono } from "@/lib/styles";
 /**
  * 四个分组的固定呈现。**按 `group` 键入**,`Record<ToolGroup, …>` 让「后端多出一组」
  * 变成前端编译错误,而不是页面上悄悄少一组。色值沿用既有语义色(design/README「工具分组」):
- * 纯函数组 = 文本次级色 · 外呼组 = chain 蓝 · 会话绑定组 = takeover 黄 · 沙箱执行组 = frontier 紫(`#8b5cf6`,
- * R-SKILLS-2;任务卡建议沿用的既有语义色,待所有者在画板 1f/1g 上定稿后按画板核对),没有新造 token。
+ * 纯函数组 = 文本次级色 · 外呼组 = chain 蓝 · 会话绑定组 = takeover 黄 · 沙箱执行组 = frontier 紫(`#6c28d9`,
+ * R-SKILLS-2 沿用 frontier dusk 色，R-V2 按映射表从原 frontier 紫换算),没有新造 token。
  */
 const GROUPS: Record<ToolGroup, { label: string; note: string; badge: string; color: string }> = {
-  pure: { label: "纯函数组", note: "只读教程库与源码快照 · 不联网 · 不碰文件系统", badge: "纯函数", color: "#6b7280" },
-  outbound: { label: "外呼组", note: "持服务端凭据发请求 · 访客只控 query", badge: "外呼", color: "#2563eb" },
-  session: { label: "会话绑定组", note: "只写当前这次会话的标题 · 会话 id 不是入参", badge: "会话绑定", color: "#f9c22e" },
-  sandbox: { label: "沙箱执行组", note: "skill 隔离容器 / codemode WASM / 只读 researcher 子 Agent", badge: "沙箱执行", color: "#8b5cf6" },
+  pure: { label: "纯函数组", note: "只读教程库与源码快照 · 不联网 · 不碰文件系统", badge: "纯函数", color: "#626366" },
+  outbound: { label: "外呼组", note: "持服务端凭据发请求 · 访客只控 query", badge: "外呼", color: "#0055ff" },
+  session: { label: "会话绑定组", note: "只写当前这次会话的标题 · 会话 id 不是入参", badge: "会话绑定", color: "#e7b008" },
+  sandbox: { label: "沙箱执行组", note: "skill 隔离容器 / codemode WASM / 只读 researcher 子 Agent", badge: "沙箱执行", color: "#6c28d9" },
 };
 /** 画板上的分组顺序(第四组加在末尾) */
 const GROUP_ORDER: readonly ToolGroup[] = ["pure", "outbound", "session", "sandbox"];
@@ -72,7 +72,7 @@ function ParamRow({ name, schema, required }: { name: string; schema: ToolParamS
         <span style={{ ...mono(11), color: "var(--text-muted)" }}>{schema.type}</span>
         <span
           style={{
-            fontSize: 10, fontWeight: 600, borderRadius: 4, padding: "1px 5px",
+            fontSize: 10, fontWeight: 600, borderRadius: 0, padding: "1px 5px",
             background: required ? "var(--bg-hover)" : "var(--bg-panel)",
             color: required ? "var(--text)" : "var(--text-dim)",
           }}
@@ -80,7 +80,7 @@ function ParamRow({ name, schema, required }: { name: string; schema: ToolParamS
           {required ? "必填" : "可选"}
         </span>
         {rule && (
-          <span style={{ ...mono(10), borderRadius: 4, padding: "1px 5px", background: "var(--bg-panel)", color: "var(--text-muted)" }}>
+          <span style={{ ...mono(10), borderRadius: 0, padding: "1px 5px", background: "var(--bg-panel)", color: "var(--text-muted)" }}>
             {rule}
           </span>
         )}
@@ -96,15 +96,15 @@ function ToolCard({ tool, open, onToggle }: { tool: ToolCatalogEntry; open: bool
   return (
     <div
       onClick={onToggle}
-      style={{ border: "1px solid var(--border)", borderRadius: 6, background: "var(--bg)", padding: "7px 9px", cursor: "pointer" }}
+      style={{ border: "1px solid var(--border)", borderRadius: 0, background: "var(--bg-panel)", padding: "7px 9px", cursor: "pointer" }}
       onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg)")}
+      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ ...mono(12, 600), color: "var(--text)" }}>{tool.name}</span>
         <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{tool.label}</span>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 10, borderRadius: 4, padding: "1px 5px", background: "var(--bg-panel)", color: g.color }}>{g.badge}</span>
+        <span style={{ fontSize: 10, borderRadius: 0, padding: "1px 5px", background: "var(--bg-panel)", color: g.color }}>{g.badge}</span>
         <span style={{ fontSize: 9, color: "var(--text-dim)" }}>{open ? "▾" : "▸"}</span>
       </div>
       {!open ? (
@@ -135,7 +135,7 @@ function ToolCard({ tool, open, onToggle }: { tool: ToolCatalogEntry; open: bool
               <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                 {tool.phases.map((label, i) => (
                   <div key={label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-muted)", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px" }}>
+                    <span style={{ fontSize: 11, color: "var(--text-muted)", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, padding: "1px 6px" }}>
                       {label}
                     </span>
                     {i < tool.phases!.length - 1 && <span style={{ fontSize: 10, color: "var(--text-dim)" }}>→</span>}

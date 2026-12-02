@@ -138,7 +138,7 @@ function SessionSidebar({
               position: "relative",
               padding: compact ? "4px 10px" : "7px 10px",
               minHeight: compact ? 28 : undefined,
-              borderRadius: 6,
+              borderRadius: 0,
               background: selected === s.id ? "var(--bg-selected)" : "transparent",
               cursor: "pointer",
               display: compact ? "flex" : "block",
@@ -159,7 +159,7 @@ function SessionSidebar({
                 style={{ position: "absolute", top: compact ? 4 : 6, right: 6 }}
                 onClick={(e) => { e.stopPropagation(); onDelete(s.id); }}
               >
-                <GhostButton height={20} style={{ width: 20, padding: 0, borderRadius: 5 }}>
+                <GhostButton height={20} style={{ width: 20, padding: 0, borderRadius: 0 }}>
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M18 6 6 18M6 6l12 12" />
                   </svg>
@@ -201,7 +201,7 @@ function ToolChip({
       style={{
         background: error ? "var(--err-bg)" : "var(--ok-bg)",
         border: `1px solid ${error ? "var(--err-border)" : "var(--ok-border)"}`,
-        borderRadius: 7, padding: "7px 10px", display: "flex", alignItems: "center", gap: 8,
+        borderRadius: 0, padding: "7px 10px", display: "flex", alignItems: "center", gap: 8,
         cursor: "pointer",
       }}
     >
@@ -213,7 +213,7 @@ function ToolChip({
             color: "var(--text-muted)",
             background: "var(--bg-subtle)",
             border: "1px solid var(--border)",
-            borderRadius: 4,
+            borderRadius: 0,
             padding: "0 5px",
             flex: "none",
           }}
@@ -263,7 +263,7 @@ function ToolCard({
         style={{
           background: "var(--bg-subtle)",
           border: `1px solid ${error ? "var(--err-border)" : "var(--ok-border)"}`,
-          borderRadius: 6, padding: "10px 12px", marginTop: 4,
+          borderRadius: 0, padding: "10px 12px", marginTop: 4,
         }}
       >
         <div style={{ ...label, marginBottom: 3 }}>INPUT</div>
@@ -287,7 +287,7 @@ function ToolCard({
               onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = "none"; }}
               style={{
-                ...mono(11), color: "var(--accent)", borderRadius: 5, padding: "2px 6px",
+                ...mono(11), color: "var(--accent)", borderRadius: 0, padding: "2px 6px",
                 marginLeft: -6, background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap",
               }}
             >
@@ -495,7 +495,7 @@ function ChatPane({
         if (item.kind === "user") {
           return (
             <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ maxWidth: "85%", background: "var(--user-bg)", border: "1px solid rgba(59,130,246,0.2)", borderRadius: 12, padding: "8px 12px", fontSize: 14, lineHeight: 1.7 }}>
+              <div style={{ maxWidth: "85%", background: "var(--user-bg)", border: "1px solid rgba(0,85,255,0.2)", borderRadius: 0, padding: "8px 12px", fontSize: 14, lineHeight: 1.7 }}>
                 {item.text}
               </div>
             </div>
@@ -600,7 +600,7 @@ const INPUT_LINE = 19;
 const INPUT_MAX_LINES = 5;
 
 /**
- * R-PI-UPGRADE(#1829):斜杠命令与参数补全浮层(对齐主站 1px var(--border) + r7 + var(--bg) tokens)。
+ * R-PI-UPGRADE(#1829):斜杠命令与参数补全浮层(对齐主站 1px var(--border) + 直角 + var(--bg-panel) tokens)。
  */
 function SlashCompletionMenu({
   state,
@@ -622,10 +622,9 @@ function SlashCompletionMenu({
         right: 16,
         bottom: "calc(100% + 4px)",
         zIndex: 20,
-        background: "var(--bg)",
+        background: "var(--bg-panel)",
         border: "1px solid var(--border)",
-        borderRadius: 7,
-        boxShadow: "0 4px 16px rgba(0, 0, 0, 0.08)",
+        borderRadius: 0,
         padding: 4,
         maxHeight: 224,
         overflowY: "auto",
@@ -661,7 +660,7 @@ function SlashCompletionMenu({
                 alignItems: "baseline",
                 gap: 10,
                 padding: "6px 8px",
-                borderRadius: 5,
+                borderRadius: 0,
                 cursor: "pointer",
                 background: idx === activeIndex ? "var(--bg-selected)" : "transparent",
               }}
@@ -687,7 +686,7 @@ function SlashCompletionMenu({
                 alignItems: "baseline",
                 gap: 10,
                 padding: "6px 8px",
-                borderRadius: 5,
+                borderRadius: 0,
                 cursor: "pointer",
                 background: idx === activeIndex ? "var(--bg-selected)" : "transparent",
               }}
@@ -844,8 +843,8 @@ function InputBar({
         }}
         placeholder="和 agent 说点什么…（输入 / 查看快捷命令，Shift+Enter 换行）"
         style={{
-          flex: 1, border: "1px solid var(--border)", borderRadius: 7, padding: "8px 12px",
-          fontSize: 14, color: "var(--text)", background: "var(--bg)", outline: "none", font: "inherit",
+          flex: 1, border: "1px solid var(--border)", borderRadius: 0, padding: "8px 12px",
+          fontSize: 14, color: "var(--text)", background: "var(--bg-panel)", outline: "none", font: "inherit",
           resize: "none", overflowY: "auto", display: "block",
           lineHeight: `${INPUT_LINE}px`,
           // 上下 padding 16 + 上下 border 2

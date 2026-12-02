@@ -13,7 +13,7 @@ const row = (over: Partial<TraceRow>): TraceRow => ({
   name: "context",
   ms: 12,
   dur: "12ms",
-  color: "#2563eb",
+  color: "#0055ff",
   ...over,
 });
 

@@ -35,7 +35,7 @@ export function ChatFenceProvider({ value, children }: { value: ChatFenceValue; 
 
 const shellStyle: CSSProperties = {
   border: "1px solid var(--border)",
-  borderRadius: 7,
+  borderRadius: 0,
   marginTop: 14,
   overflow: "hidden",
   boxShadow: "0 1px 0 rgba(0,0,0,0.03)",
@@ -73,7 +73,7 @@ function ChatCodeBlock({ lang, raw, children }: { lang: string; raw: string; chi
             style={{
               height: 20,
               padding: "0 7px",
-              borderRadius: 4,
+              borderRadius: 0,
               border: "1px solid var(--border)",
               background: "var(--bg)",
               color: copied ? "var(--ok-text)" : "var(--text-muted)",

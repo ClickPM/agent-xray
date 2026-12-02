@@ -23,7 +23,7 @@ function NavBlock() {
       style={{
         display: "flex", alignItems: "center", justifyContent: "center",
         width: 150, height: 32, background: "var(--bg-hover)",
-        border: "1px solid var(--border)", borderRadius: 7, boxSizing: "border-box",
+        border: "1px solid var(--border)", borderRadius: 0, boxSizing: "border-box",
       }}
     >
       <Bar w={98} h={10} tone="onGrey" />
@@ -66,7 +66,7 @@ export default function ChapterLoading() {
           </div>
 
           {/* 大标题条:31px 行高对上 2c 的 22px/1.4;omPulseBg 全页只给它一处 */}
-          <Line h={31} style={{ marginTop: 18 }}><Bar w={460} h={22} radius={6} pulse /></Line>
+          <Line h={31} style={{ marginTop: 18 }}><Bar w={460} h={22} radius={0} pulse /></Line>
           <Line h={15} style={{ marginTop: 8 }}><Bar w={210} h={10} /></Line>
 
           <div style={{ marginTop: 22 }}>
@@ -75,7 +75,7 @@ export default function ChapterLoading() {
             <Line h={24}><Bar w="58%" /></Line>
           </div>
 
-          <Line h={26} style={{ marginTop: 30 }}><Bar w={168} h={16} radius={5} /></Line>
+          <Line h={26} style={{ marginTop: 30 }}><Bar w={168} h={16} radius={0} /></Line>
           <div style={{ marginTop: 12 }}>
             <Line h={24}><Bar w="98%" /></Line>
             <Line h={24}><Bar w="92%" /></Line>
@@ -83,7 +83,7 @@ export default function ChapterLoading() {
           </div>
 
           {/* 代码卡片形状 */}
-          <div style={{ border: "1px solid var(--border)", borderRadius: 7, marginTop: 14, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)" }}>
+          <div style={{ border: "1px solid var(--border)", borderRadius: 0, marginTop: 14, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)" }}>
             <div style={{ display: "flex", alignItems: "center", padding: "6px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)", height: 27, boxSizing: "border-box" }}>
               <Bar w={66} h={10} tone="onGrey" />
             </div>
@@ -100,7 +100,7 @@ export default function ChapterLoading() {
             <Line h={24}><Bar w="64%" /></Line>
           </div>
 
-          <Line h={26} style={{ marginTop: 30 }}><Bar w={196} h={16} radius={5} /></Line>
+          <Line h={26} style={{ marginTop: 30 }}><Bar w={196} h={16} radius={0} /></Line>
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
             <BulletLine w="78%" />
             <BulletLine w="88%" />

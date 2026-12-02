@@ -30,7 +30,7 @@ export function MarkdownFile({
       {entries.length > 0 && (
         <div
           style={{
-            background: "var(--bg-panel)", borderRadius: 6, padding: "10px 12px", marginTop: 16,
+            background: "var(--bg-panel)", borderRadius: 0, padding: "10px 12px", marginTop: 16,
             display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 14px", alignItems: "baseline",
           }}
         >

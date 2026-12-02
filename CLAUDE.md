@@ -27,7 +27,7 @@ apps/api      Encore.ts 后端 **app root 在这里,不是仓库根**。服务�
               R-TABS 新增 site/ = 顶部 tab 呈现开关的只读面;R-SKILLS 新增 skills/ = 技能库只读面,
               一包文件的判据在 shared/skill-pack.ts;R-SOURCE 新增 source/ = 站点源码快照只读面,
               判据在 shared/source-pack.ts、仓库常量在 shared/source-repo.ts);本文不再逐服务记状态
-design/       设计稿终稿存档(.dc.html 画板 + 可交互原型 + token 速查)——实现时逐画板对照
+design/       设计稿终稿存档(v2 · spacexsi 设计系统:.dc.html 画板 + DS 01–03 + 可交互原型 + token 速查;v1 存档于 fc18a63)——实现时逐画板对照
 deploy/       docker compose + Caddyfile + migrate.sh(预发/生产共用的部署资产,R9/R11 定稿)
 docs/         架构 / 安全 / 部署环境矩阵 / 境内轻量服务器部署 / MCP 管理面说明(mcp.md) / **生产发布记录(releases.md)**
 rounds/       轮次任务卡与管理产出(约定见 rounds/README.md);roadmap 在根 ROUNDS.md
@@ -93,7 +93,7 @@ dev.ps1       Windows 本地 encore 唯一入口(规则 1)
 4. **写 JSONB 一律 `${JSON.stringify(x)}::text::jsonb`,绝不写裸 `::jsonb`,也别改成直接传 JS 值**。`::jsonb` 会让驱动把 JS 字符串再编码一次,库里存成 JSON 字符串标量(`jsonb_typeof` 回 `string`),SQL 侧 `->`/`@>`/GIN 全部失效而 JS 侧读回来看似正常;直接传值则 `COALESCE(${null}, col)` 的裸 null 会被写成 `jsonb 'null'` 而非 SQL NULL。`::text::jsonb` 对 null 与非 null 是同一套语义。R2 建轨迹/消息表起就适用。
 5. **`secret()` 只能在 service 目录内声明**(Encore 限制);共享库里不出现 `secret()`,需要密钥的共享代码收「已取好的值」作参数。
 6. **`apps/api` 是 Encore app root,不做 npm workspaces 提升**(规避 encore#1723:app root 下无关 node_modules/.ts 干扰 parser)。web 与 api 不手工共享源码文件;类型经 `encore gen client` 产物(`apps/web/lib/api-client.ts`)流向前端,该文件是生成物,不许手改。
-7. **非必要不得修改前端页面样式,不做视觉 review**。画板已是终稿且前端已实现:接后端只许换数据源(demo-data → API/SSE),不许动样式、布局、className、design token、动画参数。确因接线需要改结构时,任务卡写明理由与影响范围,且不得偏离 `design/` 对应画板。(2026-08-31 修订:3a–3e 废弃,对应 `/admin` 六页按所有者裁定于 R6 整目录删除——属本条允许的结构性改动;同轮的 `next.config.ts` 配图 rewrite 亦然,理由=图片改从 Postgres 供,对外 URL 不变。)
+7. **非必要不得修改前端页面样式,不做视觉 review**。画板已是终稿且前端已实现:接后端只许换数据源(demo-data → API/SSE),不许动样式、布局、className、design token、动画参数。确因接线需要改结构时,任务卡写明理由与影响范围,且不得偏离 `design/` 对应画板。(2026-08-31 修订:3a–3e 废弃,对应 `/admin` 六页按所有者裁定于 R6 整目录删除——属本条允许的结构性改动;同轮的 `next.config.ts` 配图 rewrite 亦然,理由=图片改从 Postgres 供,对外 URL 不变。)(**2026-12-02 修订(R-V2)**:所有者裁定「将新版 v2 的设计稿写入项目内;替换整体前端为 v2 版本设计稿,含网页端和移动端」——**本轮是本条的授权例外**,整站设计系统换成 v2(DS 01–03 + 对应 v2 画板),允许按 v2 改动样式 / 布局 / className / token,但不得新增设计稿没有的功能(规则 8);R-V2 轮次收口之后,本条对 v2 画板照常生效。)
 8. **严禁实现设计稿没有的功能**(所有者裁定 2026-08-28;2026-08-31、2026-09-02、2026-09-03、2026-09-07 多次修订)。站点访客功能范围 = `design/` 桌面画板 1a–1g + 2a–2v 与移动端画板 4a–4z + 5a–5d + 可交互原型(**两套画板同一个功能范围**,移动端只换呈现);**3a–3e(/admin)已废弃**,管理功能由无状态 MCP 管理服务承担,其范围以 ROUNDS.md R6 裁定清单为准;`docs/` 的安全与部署要求是约束不是功能。新功能想法进 `rounds/BACKLOG.md` 等所有者裁定,不进任何轮次任务卡。
     - **2026-09-02 修订(R-TOOLS)**:所有者裁定新增 **Tools 工具面板**,设计稿随之扩到 12 块(新增 `1f` 列表态 / `1g` 展开态,同日删除废弃的 `3a–3e`)。**扩边界的正确顺序是「先改设计稿、再进轮次」**——本条不是被绕过,是先被改了。面板是访客可见的**只读**能力说明(工具名 / 中文标签 / 描述 / 入参 JSON Schema / 输出形态 / 工具分组),**不显示**启停开关、日限额与剩余次数、provider 与 model 名(那些是服务端配置,公开即泄配置面)。
     - **2026-09-03 修订(R-TABS)**:所有者裁定新增**顶部 tab 的呈现开关**(经 MCP 逐个开关三个 tab 露不露)。
@@ -200,6 +200,7 @@ dev.ps1       Windows 本地 encore 唯一入口(规则 1)
       **二级页(`4m` / `4p`–`4q`)的常驻功能条一个像素不动**。已认的残余风险:移动端首页(Runtime,自身不滚动)不再显示备案号;更稳的变体(Notes / Skills 页尾也挂)记 `rounds/BACKLOG.md`。
       拆解 `rounds/round-mobile2/round-mobile2.md`,提示词 `rounds/round-mobile2/design-prompt.md`。
     - **2026-12-01 修订(R-PI-UPGRADE;分支 `round-pi-upgrade`)**:所有者裁定升级 pi 内核至 `1.7.0`(对齐 `@agegr/pi-web@0.20.0`),四项裁定:① 41 种扩展事件全量观测 + 白名单脱敏、高频事件降采样;② 开放内置 `codemode`(`models: false`),显式禁用内置 MCP(`excludeTools: ["mcp__*"]`);③ 开放内置 `subagent`(仅 `researcher` 角色,只读工具集);④ Runtime tab 跟进 `pi-web v0.20.0` 聊天渲染/输入流式/新交互改进,**缺设计稿本次直接豁免**(允许复用 `pi-web` 交互样式逻辑,圆角/配色/线条对齐主站 `globals.css` tokens,Notes/Skills/Source/About 四 tab 零改动)。安全补记写入 `docs/security.md` §1/§2,拆解见 `rounds/round-pi-upgrade/round-pi-upgrade.md`。
+    - **2026-12-02 修订(R-V2;分支 `round-v2`)**:所有者裁定整站前端按 v2(spacexsi 设计系统)换肤。**画板数量与编号一概不变**(桌面 `1a–1g` + `2a–2v` 共 29 块、移动 `4a–4z` + `5a–5d` 共 30 块 + 可交互原型,v1 原稿存档于 git `fc18a63`),**严禁新增任何产品功能**。同轮写入的 `Agent X-Ray DS 01–03` 只是视觉规范参考(色彩/字体/组件/图像/动效/映射表),**不是**功能边界;仅 Notes 首页(`2a` / `4k`)手工重做为图文块(不含新功能/新后端字段)。v2 的 `Agent Runtime Workbench.dc.html` 为 **269,228 字节**(经 zip 导出完整入库),已超过 DesignSync 256 KiB(`262,144` B)截断线,待所有者后续拆文件前勿再经 DesignSync 直接拉写。拆解见 `rounds/round-v2/round-v2.md`。
     - **画板编号只增不改**,与本节硬性规则同一约定:`3x` 号段作废后不复用;**桌面**新画板从 `2w` 顺延
       (`1a–1g`、`2a–2v` 已用,**`2u–2v` 已于 2026-09-09 并入(R-CARDS-2,新文件 `Agent X-Ray Cards 2.dc.html`)**;`2n–2p` 在单独的 `Agent X-Ray Source.dc.html` 里;**`2q–2r` 已于 2026-09-08 并入(R-CROSSLINK,新文件 `Agent X-Ray Crosslink.dc.html`)、`2s–2t` 已于 2026-09-09 并入(R-CARDS,新文件 `Agent X-Ray Cards.dc.html`)**,各放新文件,
       两轮若调换顺序编号也不调换),**移动端**占 `4x` 段(`4a`–`4z` **已全部用完**;**`4v–4x` 已于 2026-09-08 并入(R-CROSSLINK)、`4y–4z` 已于 2026-09-09 并入(R-CARDS)**;`4z` 之后的号段由所有者定,

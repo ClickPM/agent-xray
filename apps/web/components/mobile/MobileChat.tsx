@@ -65,7 +65,7 @@ export function MobileChat({
                 style={{
                   maxWidth: "85%",
                   background: "var(--user-bg)",
-                  borderRadius: 18,
+                  borderRadius: 0,
                   padding: "9px 14px",
                   fontSize: 15,
                   lineHeight: 1.75,
@@ -125,7 +125,7 @@ export function MobileEmptyState({ onSuggest }: { onSuggest: (text: string) => v
         padding: "16px 16px 24px",
       }}
     >
-      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em" }}>Agent X-Ray</div>
+      <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.01em" }}>Agent X-Ray</div>
       <div
         style={{
           fontSize: 15,
@@ -149,7 +149,7 @@ export function MobileEmptyState({ onSuggest }: { onSuggest: (text: string) => v
               alignItems: "center",
               gap: 10,
               minHeight: 48,
-              borderRadius: 24,
+              borderRadius: 0,
               background: "var(--m-fill-soft)",
               border: "none",
               padding: "8px 18px",

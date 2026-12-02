@@ -59,7 +59,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
 
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginTop: 22 }} className="m-series-head">
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 22, fontWeight: 650 }} className="m-h2">{data.name}</div>
+            <div style={{ fontSize: 22, fontWeight: 500 }} className="m-h2">{data.name}</div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 6 }} className="m-sub">{data.description}</div>
             <div style={{ ...mono(11), color: "var(--text-dim)", marginTop: 10 }}>{meta}</div>
           </div>
@@ -71,7 +71,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
         </div>
 
         {hasChapters ? (
-          <div style={{ marginTop: 26, border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" }} className="m-list">
+          <div style={{ marginTop: 26, border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden" }} className="m-list">
             {pinned && (
               <Link
                 href={`/notes/${series}/${pinned.slug}`}
@@ -82,7 +82,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
               >
                 <span style={{ ...mono(12, 600), color: "var(--text-muted)", width: 52, flex: "none" }}>{pinned.label}</span>
                 <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{pinned.title}</span>
-                <span style={{ ...mono(10, 600), color: "var(--text-muted)", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px" }} className="m-badge">置顶</span>
+                <span style={{ ...mono(10, 600), color: "var(--text-muted)", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 0, padding: "1px 6px" }} className="m-badge">置顶</span>
               </Link>
             )}
             {rest.map((ch, i) => (
@@ -107,7 +107,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
         ) : !hasAttachments ? (
           <div
             style={{
-              marginTop: 26, border: "1px dashed var(--border)", borderRadius: 7,
+              marginTop: 26, border: "1px dashed var(--border)", borderRadius: 0,
               padding: "36px 16px", textAlign: "center", fontSize: 13, color: "var(--text-dim)",
             }}
           >
@@ -120,7 +120,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
             <div style={{ ...mono(11, 600), color: "var(--text-dim)", letterSpacing: "0.04em", marginBottom: 8 }}>
               附件与演示 · {attachments.length} 个文件
             </div>
-            <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" }} className="m-list">
+            <div style={{ border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden" }} className="m-list">
               {attachments.map((att, i) => (
                 <Link
                   key={att.name}
@@ -136,7 +136,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ series:
                     <span
                       style={{
                         ...mono(10, 600), color: "var(--text-muted)", background: "var(--bg-panel)",
-                        border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px",
+                        border: "1px solid var(--border)", borderRadius: 0, padding: "1px 6px",
                       }}
                     >
                       {att.kind.toUpperCase()}
