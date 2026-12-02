@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./styles/mobile-shell.css";
+import "./styles/content.css";
+import "./styles/runtime.css";
 
 // 自托管 JetBrains Mono(R9)。原先这里是一张指向 fonts.googleapis.com 的
 // **渲染阻塞样式表**,境内首访会挂在字体请求超时上(架构评审 2026-08-29 的 P1-4)。
