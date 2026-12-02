@@ -37,12 +37,14 @@
 1. **深色模式 token(待 `@tokens` 定稿后回填)**
    - 设计稿仅含浅色画板,深色模式按 v2 原则推导并保留(初拟参考:`bg #121212`、`panel #1C1C1C`、`hover #272727`、`selected #2F3440`、`border #2E2F31`、`text #F4F5F6`、`muted #A0A3A8`、`dim #7D8187`、`accent #4D88FF`、`accent-hover #7AA5FF`,按对比度微调)。
    - _最终定稿表:待 `@tokens` 提交后回填_。
-2. **Notes 封面映射与确定性回落规则(待 `@content` 定稿后回填)**
-   - 基于 `v2-Workbench` `2a` / `v2-Mobile` `4k` 的 `renderVals` 建立「系列(slug / 系列名)→ 封面图」映射表;未命中新系列由栏目决定图族(`pm` 粒子波 / `deep-dive` 等轴线框 / `engineering` 点阵地形 / `frontier` 轨道),同族内由系列 slug 稳定哈希选图。
-   - _最终定稿规则:待 `@content` 提交后回填_。
-3. **Notes `FEATURED`(B 形态)选取规则(待 `@content` 定稿后回填)**
-   - 初拟:系列数 `>= 4` 的栏目将第一张卡渲染为 B 横版精选(对齐画板仅 `deep-dive` 出现);C 形态(深图压标题)用于深底图族(`engineering`)。若与画板数据存在差异以画板为准并注明。
-   - _最终定稿规则:待 `@content` 提交后回填_。
+2. **Notes 封面映射与确定性回落规则(已定稿,`apps/web/lib/notes-cover.ts`)**
+   - `design/assets/` 15 张 PNG 已用 sharp 转为 `apps/web/public/covers/*.webp`(最大宽 1200,共 608.2 KB < 1.5 MB),含 `hero.webp`、`panel.webp` 及 13 张系列封面。
+   - 精确表先按 `slug` 再按系列名匹配 `v2-Workbench` `2a` / `v2-Mobile` `4k` 的 `renderVals` 13 个系列(`pm-1..3` / `dd-1..5` / `eng-1..3` / `ft-1..2`)。
+   - 表外新系列做确定性回落:栏目决定图族(`pm` 粒子波带、`deep-dive` 等轴线框、`engineering` 点阵地形、`frontier` 轨道与等高线;未知栏目默认 `pm`),同族索引取 `stableHash(slug || name) % family.length`(FNV-1a 32-bit)。
+3. **Notes 首页形态与 `FEATURED` 选取规则(已定稿,`apps/web/lib/notes-cover.ts`)**
+   - 桌面 `2a`:系列数 `>= 4` 的栏目将第 1 张卡渲染为 **B · 横版精选(FEATURED)**(占 2 列、`1.35fr:1fr`、左上黑底 `FEATURED`、底部黑底主按钮「从第 1 章开始读 ›」,仅 `deep-dive` 触发);`engineering` 深底图族渲染为 **C · 深图压标题**(黑底高亮条压图左下角);非深底且系列数 `=== 2` 的栏目渲染为 **两列 1:1 横版**(对齐画板 `2a` ④ `frontier` 板块);其余为 **A · 标准图文块**。
+   - 移动 `4k`:每个栏目第 1 张渲染为 16:9 顶图大卡,第 2 张起渲染为 `96×54` 缩略图发丝线列表行(对齐 `4k` `notesGroupsV2`)。
+   - 与画板完全一致,无偏差;`bun test lib/notes-cover.test.ts` 5/5 通过。
 
 ## 验收
 
