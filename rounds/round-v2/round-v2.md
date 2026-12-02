@@ -72,9 +72,10 @@
 - **审查方式与降级原因**:尝试运行 `powershell -File .claude\cursor-review.ps1 -Note "R-V2 前端整体换肤,规则 7 授权例外"` **硬失败**(报错:`找不到 cursor-agent(期望 %LOCALAPPDATA%/cursor-agent/cursor-agent.cmd 或 PATH 上);先装 Cursor CLI 并 cursor-agent login`),按 `CLAUDE.md` 降级为 `verifier` 逐文件独立审查(基线 `1921411`,范围 `main...HEAD` 全量 86 文件)。
 - **审查器与模型**:`verifier` 逐文件审查(因 `cursor-agent` 未安装硬失败降级)
 - **第 1 轮 findings(`findings: 2`,high 0 / P2 1 / P3 1)**:
-  1. `[P2]` `apps/web/components/XrayHtml.tsx:66`:`parseTheme` 仅剥离 `theme.mono` 中的 `var(...)`,未同步剥离 `--font-ui` 中的 `var(--font-geist-sans)`,导致 `srcdoc` 独立文档 `var(--xh-sans)` 计算值无效(IACVT)回落默认字体。→ **已交 `@runtime` 整改**。
-  2. `[P3]` `apps/web/components/notes/NotesIndex.tsx:686`:底部「最新」条查封面未传 `categorySlug`,表外新系列一律回落 `pm` 图族。→ **已交 `@content` 整改**。
-- **结论**:第 1 轮 high 级为 0,待 `@runtime` 整改 P2 后复核收口。
+  1. `[P2]` `apps/web/components/XrayHtml.tsx:66`:`parseTheme` 仅剥离 `theme.mono` 中的 `var(...)`,未同步剥离 `--font-ui` 中的 `var(--font-geist-sans)`,导致 `srcdoc` 独立文档 `var(--xh-sans)` 计算值无效(IACVT)回落默认字体。→ **已采纳整改(`bf4c304`,抽出共用 `stripFontVar`)**。
+  2. `[P3]` `apps/web/components/notes/NotesIndex.tsx:686`:底部「最新」条查封面未传 `categorySlug`,表外新系列一律回落 `pm` 图族。→ **已采纳整改(`0f0eccb`,从 `categories` 建 `seriesInfo` 映射并传入 `categorySlug`)**。
+- **第 2 轮复审(`1921411..HEAD` 整改 diff,`bf4c304` / `0f0eccb`)**:`findings: 0`(`tsc --noEmit` 0 错、`bun test lib` 182 pass / 0 fail)。
+- **结论**:整改后 PASS(high 级与全部 findings 清零收口,待 `@visual` 对照完成后补跑终态 `next build` 与 `dev.ps1 test`)。
 
 ## 失败处理
 
