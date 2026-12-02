@@ -53,12 +53,10 @@
 
 ## 代码审查
 
-<!-- 待 @verifier 回填 -->
-
-- 审查方式:待运行
-- 审查器与模型:待定
-- findings 处理:待回填
-- 结论:待回填
+- **审查方式与降级原因**:运行 `powershell -File .claude\cursor-review.ps1 -Note "R-V2-PERF Notes 封面重做与加载性能优化"` 硬失败（`找不到 cursor-agent(期望 %LOCALAPPDATA%/cursor-agent/cursor-agent.cmd 或 PATH 上);先装 Cursor CLI 并 cursor-agent login`），按 `CLAUDE.md` 降级为 `verifier` 逐文件独立审查（范围 `main...HEAD`，基线 `b86d023`）。
+- **审查器与模型**:`verifier` 逐文件审查（因 `cursor-agent` 未安装硬失败降级）
+- **实审范围与 findings 处理**:实审 `apps/web/next.config.ts`、`apps/web/lib/notes-cover.ts`、`apps/web/lib/notes-cover.test.ts`、`apps/web/lib/covers.generated.ts`、`apps/web/components/notes/NotesIndex.tsx`、`apps/web/scripts/generate-covers.mjs`、`apps/web/scripts/covers.prompts.json`、`ROUNDS.md`、`design/README.md`、`rounds/round-v2-perf/round-v2-perf.md`，**`findings: 0`**。
+- **结论**:PASS（high 级与全部 findings 为 0，待 `@visual` 视觉与性能对照收口）。
 
 ## 失败处理
 
