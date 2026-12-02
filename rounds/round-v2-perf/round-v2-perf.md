@@ -55,8 +55,9 @@
 
 - **审查方式与降级原因**:运行 `powershell -File .claude\cursor-review.ps1 -Note "R-V2-PERF Notes 封面重做与加载性能优化"` 硬失败（`找不到 cursor-agent(期望 %LOCALAPPDATA%/cursor-agent/cursor-agent.cmd 或 PATH 上);先装 Cursor CLI 并 cursor-agent login`），按 `CLAUDE.md` 降级为 `verifier` 逐文件独立审查（范围 `main...HEAD`，基线 `b86d023`）。
 - **审查器与模型**:`verifier` 逐文件审查（因 `cursor-agent` 未安装硬失败降级）
-- **实审范围与 findings 处理**:实审 `apps/web/next.config.ts`、`apps/web/lib/notes-cover.ts`、`apps/web/lib/notes-cover.test.ts`、`apps/web/lib/covers.generated.ts`、`apps/web/components/notes/NotesIndex.tsx`、`apps/web/scripts/generate-covers.mjs`、`apps/web/scripts/covers.prompts.json`、`ROUNDS.md`、`design/README.md`、`rounds/round-v2-perf/round-v2-perf.md`，**`findings: 0`**。
-- **结论**:PASS（high 级与全部 findings 为 0，待 `@visual` 视觉与性能对照收口）。
+- **第 1 轮审查（`main...HEAD`，基线 `b86d023`）**:实审 `apps/web/next.config.ts`、`apps/web/lib/notes-cover.ts`、`apps/web/lib/notes-cover.test.ts`、`apps/web/lib/covers.generated.ts`、`apps/web/components/notes/NotesIndex.tsx`、`apps/web/scripts/generate-covers.mjs`、`apps/web/scripts/covers.prompts.json`、`ROUNDS.md`、`design/README.md`、`rounds/round-v2-perf/round-v2-perf.md`，**`findings: 0`**。
+- **第 2 轮复审（`bc8bbae..HEAD` 整改 diff，针对 `@visual` 报出的 `NotesIndex.tsx` `height={540}` 拉伸与 390px 隐藏桌面图预加载回归，`5ad811e`）**:实审 `apps/web/components/notes/NotesIndex.tsx`，**`findings: 0`**（`tsc --noEmit` 0 错、`bun test lib` 182 pass / 0 fail、`npx next build` 14 路由通过）。
+- **结论**:PASS（两轮降级审查均 `findings: 0`，待 `@visual` 复测收口）。
 
 ## 失败处理
 
