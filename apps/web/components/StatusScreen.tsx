@@ -94,7 +94,7 @@ export function StatusScreen({
         <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginTop: 8, textWrap: "pretty" }}>
           {description}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 20 }}>
+        <div className="m-status-actions" style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 20 }}>
           {"onClick" in primary ? (
             <button type="button" className="m-status-btn" onClick={primary.onClick} style={primaryBtn} onMouseEnter={primaryEnter} onMouseLeave={primaryLeave}>
               {primary.label}
