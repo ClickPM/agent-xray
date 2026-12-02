@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { AssistantMessage, AssistantTurn } from "@/components/workbench/Workbench";
 import { suggestions } from "@/lib/demo-data";
+import { useStickyScroll } from "@/lib/sticky-scroll";
 import type { ChatItem, CrossLink } from "@/lib/types";
 
 /**
@@ -19,11 +19,15 @@ import type { ChatItem, CrossLink } from "@/lib/types";
  */
 export function MobileChat({
   items,
+  sessionId,
+  pinNonce = 0,
   rowLink,
   locate,
   onAsk,
 }: {
   items: ChatItem[];
+  sessionId?: string | null;
+  pinNonce?: number;
   /** R-CROSSLINK C2(画板 4w):卡片展开体底部那条「在 Timeline 里查看 ↗」——
       与桌面同一个组件、同一条链接,移动端只在 globals.css 里补 44 命中区 */
   rowLink?: CrossLink;
@@ -33,62 +37,64 @@ export function MobileChat({
       R-CARDS-2(画板 5a)可回传卡的直接发送走 ComposerContext,与桌面同一个 sendFromCard,不经这里 */
   onAsk?: (text: string) => void;
 }) {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const last = items[items.length - 1];
-  const tail =
-    (last?.text.length ?? 0) +
-    (last?.kind === "assistant" ? (last.turn?.toolCalls.length ?? 0) : 0);
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [items.length, tail]);
+  const scrollSignal = `${items.length}:${last?.text.length ?? 0}:${
+    last?.kind === "assistant" ? (last.turn?.toolCalls.length ?? 0) : 0
+  }:${last?.kind === "assistant" ? Number(last.done) : 0}`;
+  const { scrollRef, contentRef, onScroll } = useStickyScroll({
+    pinNonce,
+    detachNonce: locate?.nonce ?? 0,
+    resetKey: sessionId,
+    contentDeps: scrollSignal,
+  });
 
   return (
     <div
       ref={scrollRef}
+      onScroll={onScroll}
       className="m-chat"
       style={{
         flex: 1,
         overflow: "auto",
+        overflowAnchor: "none",
         // 左右 16 是移动端统一内边距;上方 8 让首条不贴着功能条
         padding: "8px 16px 0",
-        display: "flex",
-        flexDirection: "column",
-        gap: 14,
       }}
     >
-      {items.map((item, i) => {
-        const offscreen = i < items.length - 1 && (item.kind === "user" || item.done);
-        if (item.kind === "user") {
-          return (
-            <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ display: "flex", justifyContent: "flex-end" }}>
-              <div
-                style={{
-                  maxWidth: "85%",
-                  background: "var(--user-bg)",
-                  borderRadius: 0,
-                  padding: "9px 14px",
-                  fontSize: 15,
-                  lineHeight: 1.75,
-                }}
-              >
-                {item.text}
+      <div ref={contentRef} style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        {items.map((item, i) => {
+          if (item.kind === "user") {
+            return (
+              <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+                <div
+                  style={{
+                    maxWidth: "85%",
+                    background: "var(--user-bg)",
+                    borderRadius: 0,
+                    padding: "9px 14px",
+                    fontSize: 15,
+                    lineHeight: 1.75,
+                  }}
+                >
+                  {item.text}
+                </div>
               </div>
+            );
+          }
+          // 内核层原样复用:有工具调用的一轮走 AssistantTurn(折叠行 + 工具卡),
+          // 没有的走 AssistantMessage —— 与桌面同一条渲染路径。
+          const body = item.turn ? (
+            <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
+          ) : (
+            <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
+          );
+          return (
+            <div key={i} style={{ minWidth: 0 }}>
+              {body}
             </div>
           );
-        }
-        // 内核层原样复用:有工具调用的一轮走 AssistantTurn(折叠行 + 工具卡),
-        // 没有的走 AssistantMessage —— 与桌面同一条渲染路径。
-        const body = item.turn ? (
-          <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
-        ) : (
-          <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
-        );
-        return (
-          <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ minWidth: 0 }}>
-            {body}
-          </div>
-        );
-      })}
+        })}
+      </div>
     </div>
   );
 }

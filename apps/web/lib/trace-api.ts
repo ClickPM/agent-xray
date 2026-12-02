@@ -8,11 +8,36 @@ import { sseFrames } from "./sse-parse";
 
 const API_BASE = "/api";
 
+export const MAX_TRACE_EVENTS = 5000;
+
 export interface TraceStreamHandlers {
   /** 一条轨迹事件(按 seq 严格递增到达) */
   onEvent: (event: TraceEvent) => void;
+  /** 首次订阅时的历史回放整批交付(在 ready 帧到达时一次性送出,避免切换会话时逐条回放) */
+  onReplay?: (events: TraceEvent[], lastSeq: number) => void;
   /** 回放结束、进入 live;lastSeq 是回放到的位置 */
   onReady?: (lastSeq: number) => void;
+}
+
+/**
+ * 合并新到达的轨迹事件:只追加 seq 严格递增的事件,并在超出上限时保留最新 max 条。
+ */
+export function mergeTraceEvents(
+  prev: TraceEvent[],
+  incoming: TraceEvent[],
+  max = MAX_TRACE_EVENTS,
+): TraceEvent[] {
+  if (incoming.length === 0) return prev;
+  let highSeq = prev.length > 0 ? prev[prev.length - 1].seq : -Infinity;
+  let next: TraceEvent[] | null = null;
+  for (const event of incoming) {
+    if (event.seq <= highSeq) continue;
+    highSeq = event.seq;
+    if (!next) next = [...prev];
+    next.push(event);
+  }
+  if (!next) return prev;
+  return next.length > max ? next.slice(next.length - max) : next;
 }
 
 /**
@@ -79,6 +104,8 @@ export function openTraceStream(sessionId: string, handlers: TraceStreamHandlers
   let closed = false;
   let afterSeq = -1;
   let attempt = 0;
+  let initialReplaying = Boolean(handlers.onReplay);
+  let replayBuffer: TraceEvent[] = [];
 
   const run = async () => {
     while (!closed) {
@@ -104,13 +131,28 @@ export function openTraceStream(sessionId: string, handlers: TraceStreamHandlers
 
         attempt = 0;
         for await (const frame of sseFrames(resp.body)) {
+          if (closed) return;
           if (frame.event === "trace") {
             const event = toEvent(JSON.parse(frame.data));
-            if (!event) continue;
+            if (!event || event.seq <= afterSeq) continue;
             afterSeq = event.seq;
-            handlers.onEvent(event);
+            if (initialReplaying) {
+              replayBuffer.push(event);
+              if (replayBuffer.length > MAX_TRACE_EVENTS) {
+                replayBuffer = replayBuffer.slice(replayBuffer.length - MAX_TRACE_EVENTS);
+              }
+            } else {
+              handlers.onEvent(event);
+            }
           } else if (frame.event === "ready") {
-            handlers.onReady?.((JSON.parse(frame.data) as { lastSeq: number }).lastSeq);
+            const { lastSeq } = JSON.parse(frame.data) as { lastSeq: number };
+            if (initialReplaying) {
+              initialReplaying = false;
+              const batch = replayBuffer;
+              replayBuffer = [];
+              handlers.onReplay?.(batch, lastSeq);
+            }
+            handlers.onReady?.(lastSeq);
           } else if (frame.event === "bye") {
             const { reason } = JSON.parse(frame.data) as { reason: string };
             // superseded:本标签页已经开了更新的一条(重挂载/刷新),这条是残留,退场

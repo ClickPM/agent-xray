@@ -7,12 +7,7 @@
 }
 
 /* R-PI-UPGRADE(移植自 @agegr/pi-web@0.20.0):仅作用于 Runtime 聊天区,不影响 Notes / Skills / Source。
-   1. 离屏历史消息 content-visibility: auto 降低超长会话滚动重排开销(#1817);
-   2. 树形目录字符段落与聊天代码块禁用连字(ligatures)以保证框线字符严格对齐(#1707)。 */
-.chat-item-offscreen {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 96px;
-}
+   树形目录字符段落与聊天代码块禁用连字(ligatures)以保证框线字符严格对齐(#1707)。 */
 
 .md-chat .md-tree {
   font-family: var(--font-mono) !important;

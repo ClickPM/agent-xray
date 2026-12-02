@@ -14,7 +14,8 @@ import {
   type SessionUsage,
   type TurnSummary,
 } from "@/lib/agent-api";
-import { openTraceStream } from "@/lib/trace-api";
+import { MAX_TRACE_EVENTS, mergeTraceEvents, openTraceStream } from "@/lib/trace-api";
+import { useStickyScroll } from "@/lib/sticky-scroll";
 import { toChainView, toLifecycleNodes, toTimelineTurns } from "@/lib/trace-view";
 import { foldLabel, hasFailure, splitTurn, toolDuration, type TurnSegment } from "@/lib/turn-view";
 import { readAskParam, sanitizePrefill } from "@/lib/ask-why";
@@ -43,9 +44,6 @@ const PANEL_TABS = [
   ["lifecycle", "Lifecycle Map"],
   ["tools", "Tools"],
 ] as const satisfies readonly (readonly [Panel, string])[];
-
-/** 前端保留的轨迹事件条数上界,与服务端单次回放上限(MAX_REPLAY_EVENTS)同口径。 */
-const MAX_TRACE_EVENTS = 5000;
 
 /** 请求失败时给访客看的固定文案(服务端已把细节挡在日志里,前端只按状态分档)。 */
 function askErrorText(err: unknown): string {
@@ -470,49 +468,57 @@ export const AssistantTurn = memo(function AssistantTurn({
 
 function ChatPane({
   items,
+  sessionId,
+  pinNonce = 0,
   rowLink,
   locate,
   onAsk,
 }: {
   items: ChatItem[];
+  sessionId?: string | null;
+  pinNonce?: number;
   rowLink?: CrossLink;
   locate?: { toolCallId: string; nonce: number } | null;
   /** R-CARDS:信息卡片动作按钮 → 输入框(预填,不发送);可回传卡的发送通路走 ComposerContext(R-CARDS-2) */
   onAsk?: (text: string) => void;
 }) {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  // 末项的「长度」= 正文长度 + 工具卡数:卡片到达而正文没变的那一帧也要跟着滚到底
+  // 末项的「长度」= 正文长度 + 工具卡数 + 完成态:卡片到达 / 折叠态变化时也要跟着吸底
   const last = items[items.length - 1];
-  const tail = (last?.text.length ?? 0) + (last?.kind === "assistant" ? (last.turn?.toolCalls.length ?? 0) : 0);
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [items.length, tail]);
+  const scrollSignal = `${items.length}:${last?.text.length ?? 0}:${
+    last?.kind === "assistant" ? (last.turn?.toolCalls.length ?? 0) : 0
+  }:${last?.kind === "assistant" ? Number(last.done) : 0}`;
+  const { scrollRef, contentRef, onScroll } = useStickyScroll({
+    pinNonce,
+    detachNonce: locate?.nonce ?? 0,
+    resetKey: sessionId,
+    contentDeps: scrollSignal,
+  });
   return (
-    <div ref={scrollRef} style={{ flex: 1, overflow: "auto", padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-      {items.map((item, i) => {
-        // R-PI-UPGRADE(#1817):非最后一条已完成消息启用 content-visibility:auto,降低长会话滚动重排开销
-        const offscreen = i < items.length - 1 && (item.kind === "user" || item.done);
-        if (item.kind === "user") {
-          return (
-            <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ maxWidth: "85%", background: "var(--user-bg)", border: "1px solid rgba(0,85,255,0.2)", borderRadius: 0, padding: "8px 12px", fontSize: 14, lineHeight: 1.7 }}>
-                {item.text}
+    <div ref={scrollRef} onScroll={onScroll} style={{ flex: 1, overflow: "auto", overflowAnchor: "none", padding: "18px 20px" }}>
+      <div ref={contentRef} style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        {items.map((item, i) => {
+          if (item.kind === "user") {
+            return (
+              <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+                <div style={{ maxWidth: "85%", background: "var(--user-bg)", border: "1px solid rgba(0,85,255,0.2)", borderRadius: 0, padding: "8px 12px", fontSize: 14, lineHeight: 1.7 }}>
+                  {item.text}
+                </div>
               </div>
+            );
+          }
+          // R-TOOLCARDS:有工具调用的一轮走 AssistantTurn;没有的与改动前一字不差(任务卡验收 #4)
+          const body = item.turn ? (
+            <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
+          ) : (
+            <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
+          );
+          return (
+            <div key={i} style={{ minWidth: 0 }}>
+              {body}
             </div>
           );
-        }
-        // R-TOOLCARDS:有工具调用的一轮走 AssistantTurn;没有的与改动前一字不差(任务卡验收 #4)
-        const body = item.turn ? (
-          <AssistantTurn text={item.text} turn={item.turn} done={item.done} rowLink={rowLink} locate={locate} onAsk={onAsk} />
-        ) : (
-          <AssistantMessage text={item.text} streaming={!item.done} onAsk={onAsk} />
-        );
-        return (
-          <div key={i} className={offscreen ? "chat-item-offscreen" : undefined} style={{ minWidth: 0 }}>
-            {body}
-          </div>
-        );
-      })}
+        })}
+      </div>
     </div>
   );
 }
@@ -932,6 +938,8 @@ export function Workbench() {
   // 受控定位:key / toolCallId 相同的连点也要再滚一次,所以带 nonce
   const [locateRow, setLocateRow] = useState<{ key: string; nonce: number } | null>(null);
   const [locateCard, setLocateCard] = useState<{ toolCallId: string; nonce: number } | null>(null);
+  const [chatPinNonce, setChatPinNonce] = useState(0);
+  const [timelinePinNonce, setTimelinePinNonce] = useState(0);
   // 移动壳的运行时 Sheet:预填时关(画板 4v)、定位时开到 large(画板 4w)。
   // 桌面壳没有 Sheet,这个 state 对它是死的。
   const [sheetRequest, setSheetRequest] = useState<{ action: "open" | "close"; nonce: number } | null>(null);
@@ -1101,20 +1109,19 @@ export function Workbench() {
 
   useEffect(refreshSessions, [refreshSessions]);
 
-  // 会话确定后订阅轨迹流:先回放该会话已有轨迹,再 live tail。
+  // 会话确定后订阅轨迹流:先整批回放该会话已有轨迹再切 live tail(避免切换会话时逐条回放)。
   // 服务端每条流有存活上界(客户端断开探测不到,见 apps/api/trace/stream.ts),
   // 到点由 trace-api 凭 afterSeq 自动续上,这里不必感知。
   useEffect(() => {
     setEvents([]);
     if (!sessionId) return;
     return openTraceStream(sessionId, {
+      onReplay: (batch) => {
+        setEvents((prev) => mergeTraceEvents(prev, batch, MAX_TRACE_EVENTS));
+        setTimelinePinNonce((n) => n + 1);
+      },
       onEvent: (event) =>
-        setEvents((prev) => {
-          // seq 严格递增到达;重连窗口里的重复/乱序帧一律丢弃
-          if (prev.length > 0 && event.seq <= prev[prev.length - 1].seq) return prev;
-          const next = [...prev, event];
-          return next.length > MAX_TRACE_EVENTS ? next.slice(next.length - MAX_TRACE_EVENTS) : next;
-        }),
+        setEvents((prev) => mergeTraceEvents(prev, [event], MAX_TRACE_EVENTS)),
     });
   }, [sessionId]);
 
@@ -1154,6 +1161,7 @@ export function Workbench() {
                 : { kind: "assistant", text: m.content, turn: m.turn, done: true },
             ),
           );
+          setChatPinNonce((n) => n + 1);
         })
         .catch((err) => console.error("load session failed:", err))
         .finally(() => {
@@ -1227,8 +1235,11 @@ export function Workbench() {
     if (!prompt || streaming || loadingHistory) return false;
     const runGen = ++runGenRef.current;
     const isStale = () => runGenRef.current !== runGen;
+    clearLocate();
     setPanel("timeline");
     setItems((prev) => [...prev, { kind: "user", text: prompt }]);
+    setChatPinNonce((n) => n + 1);
+    setTimelinePinNonce((n) => n + 1);
     setStreaming(true);
 
     // 首个 delta **或首个 tool_start** 到达时才建助手项(避免先渲染一个空行;模型可能一句话没说先调工具),
@@ -1366,7 +1377,7 @@ export function Workbench() {
         refreshSessions();
       });
     return true;
-  }, [streaming, loadingHistory, sessionId, refreshSessions]);
+  }, [streaming, loadingHistory, sessionId, refreshSessions, clearLocate]);
 
   const clearActiveDraft = useCallback(() => {
     setDraft("");
@@ -1452,7 +1463,16 @@ export function Workbench() {
         // R-CROSSLINK:预填要能聚焦到移动端这只输入框(画板 4v),Sheet 的开关由容器按动作请求
         inputRef={inputRef}
         sheetRequest={sheetRequest}
-        renderChat={() => <MobileChat items={items} rowLink={rowLink} locate={locateCard} onAsk={prefill} />}
+        renderChat={() => (
+          <MobileChat
+            items={items}
+            sessionId={sessionId}
+            pinNonce={chatPinNonce}
+            rowLink={rowLink}
+            locate={locateCard}
+            onAsk={prefill}
+          />
+        )}
         renderEmpty={() => <MobileEmptyState onSuggest={updateDraft} />}
         // 内核层照搬:Sheet 里装的就是桌面右栏那四个组件本身
         renderPanel={(p, onPanelExpand) =>
@@ -1463,6 +1483,8 @@ export function Workbench() {
           ) : p === "timeline" ? (
             <TimelineView
               turns={timelineTurns}
+              sessionId={sessionId}
+              pinNonce={timelinePinNonce}
               compact
               onExpand={onPanelExpand}
               onAskWhy={prefill}
@@ -1518,7 +1540,14 @@ export function Workbench() {
           {/* 中栏:对话 */}
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", borderRight: "1px solid var(--border)" }}>
             {active ? (
-              <ChatPane items={items} rowLink={rowLink} locate={locateCard} onAsk={prefill} />
+              <ChatPane
+                items={items}
+                sessionId={sessionId}
+                pinNonce={chatPinNonce}
+                rowLink={rowLink}
+                locate={locateCard}
+                onAsk={prefill}
+              />
             ) : (
               <EmptyState onSuggest={updateDraft} />
             )}
@@ -1559,7 +1588,14 @@ export function Workbench() {
             ) : !active ? (
               <LifecycleMap nodes={lifeNodes} idle />
             ) : shownPanel === "timeline" ? (
-              <TimelineView turns={timelineTurns} onAskWhy={prefill} cardLink={cardLink} locate={locateRow} />
+              <TimelineView
+                turns={timelineTurns}
+                sessionId={sessionId}
+                pinNonce={timelinePinNonce}
+                onAskWhy={prefill}
+                cardLink={cardLink}
+                locate={locateRow}
+              />
             ) : shownPanel === "chain" ? (
               <ChainView chain={chain} />
             ) : (
