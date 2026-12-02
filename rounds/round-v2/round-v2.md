@@ -32,11 +32,14 @@
 | `verifier` | 全量门禁检验(`tsc`、`bun test`、`next build`、`dev.ps1 test`、v1 残留 grep、diff 范围审计)与独立代码审查(`cursor-review.ps1`)调度及结论收集 | 只检不改 |
 | `visual` | 本地起服务(1440 / 390 宽)逐页截屏对照 v2 `.dc.html` 画板 | 只检不改 |
 
-## 无稿推导项(待对应 worker 定稿后回填)
+## 无稿推导项(已全部定稿)
 
-1. **深色模式 token(待 `@tokens` 定稿后回填)**
-   - 设计稿仅含浅色画板,深色模式按 v2 原则推导并保留(初拟参考:`bg #121212`、`panel #1C1C1C`、`hover #272727`、`selected #2F3440`、`border #2E2F31`、`text #F4F5F6`、`muted #A0A3A8`、`dim #7D8187`、`accent #4D88FF`、`accent-hover #7AA5FF`,按对比度微调)。
-   - _最终定稿表:待 `@tokens` 提交后回填_。
+1. **深色模式 token(已定稿,`apps/web/app/globals.css` `html.dark`)**
+   - 设计稿仅含浅色画板,深色模式按 v2 原则推导并保留:
+     - 中性色:`--bg` / `--bg-page`: `#121212`、`--bg-panel`: `#1c1c1c`、`--bg-hover`: `#272727`、`--bg-selected`: `#2f3440`、`--border`: `#2e2f31`、`--graphite`: `#3a3b3e`、`--text`: `#f4f5f6`、`--text-muted`: `#a0a3a8`、`--text-dim`: `#7d8187`
+     - 强调与语义:`--accent`: `#4d88ff`、`--accent-hover`: `#7aa5ff`、`--signal`: `#ff1a1a`、`--user-bg`: `#182640`、`--bg-subtle`: `rgba(255,255,255,0.04)`、`--ok-text`: `#4ade80`、`--err-text`: `#f87171`
+     - 事件模式与栏目色:`--ev-notify`: `#7d8187`、`--ev-veto`: `#f87171`、`--ev-chain`: `#4d88ff`、`--ev-takeover`: `#e7b008`;`--cat-pm`: `#4d88ff`、`--cat-deep-dive`: `#4ade80`、`--cat-engineering`: `#e7b008`、`--cat-frontier`: `#a78bfa`
+   - 对比度实测(WCAG AA):`#f4f5f6` 15.6:1+、`#a0a3a8` 6.7:1+、`#4d88ff` 5.1:1+、`#7aa5ff` 7.0:1+。
 2. **Notes 封面映射与确定性回落规则(已定稿,`apps/web/lib/notes-cover.ts`)**
    - `design/assets/` 15 张 PNG 已用 sharp 转为 `apps/web/public/covers/*.webp`(最大宽 1200,共 608.2 KB < 1.5 MB),含 `hero.webp`、`panel.webp` 及 13 张系列封面。
    - 精确表先按 `slug` 再按系列名匹配 `v2-Workbench` `2a` / `v2-Mobile` `4k` 的 `renderVals` 13 个系列(`pm-1..3` / `dd-1..5` / `eng-1..3` / `ft-1..2`)。
