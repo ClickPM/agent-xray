@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { mono } from "@/lib/styles";
 
 const shell: CSSProperties = {
-  border: "1px solid var(--border)", borderRadius: 7, marginTop: 14,
+  border: "1px solid var(--border)", borderRadius: 0, marginTop: 14,
   overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)",
 };
 const head: CSSProperties = {

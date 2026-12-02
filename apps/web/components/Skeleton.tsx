@@ -3,10 +3,9 @@
 // **纯标记、无 hook、无 "use client"**:两个 `loading.tsx` 都是 Server Component,
 // 骨架不需要任何客户端 JS —— 它在服务端 RSC 返回之前就要显示,那时页面还没有数据可谈。
 //
-// 画板 2i 的「骨架 TOKEN 与裁定」定了三件事,这里只是把它们写成代码:
-//   · 填充统一 `--bg-hover`(= #eeeeee,ghost 按钮底色);叠在 `--bg-panel` / `--bg-hover`
-//     面上的条降一档取 `--border`(= #e0e0e0)才看得见。**无新增色值**。
-//   · 圆角 4 文本条 / 5 小节标题条 / 6 大标题条 / 7 按钮块与卡片,全走现有档位。
+// v2 骨架(DS 02 / 画板 2i):
+//   · 填充统一 `--bg-hover`(mist #EAEBEB),叠在灰面上的条降一档取 `--border`(slate #E0E1E2)。
+//   · 全站零圆角(`radius` 默认 0)。
 //   · 动效只有既有的 `omPulseBg`(给全页一两块作锚点)与 `omSpin`(「正在取…」),
 //     其余骨架静态 —— 整页同相位脉动就是闪屏。
 import type { CSSProperties, ReactNode } from "react";
@@ -17,7 +16,7 @@ const TONE = { base: "var(--bg-hover)", onGrey: "var(--border)" } as const;
 export function Bar({
   w,
   h = 11,
-  radius = 4,
+  radius = 0,
   tone = "base",
   pulse = false,
   style,
@@ -82,7 +81,7 @@ export function LoadingNote({ className }: {
   );
 }
 
-const mono10: CSSProperties = { font: "600 10px var(--font-mono)" };
+const mono10: CSSProperties = { font: "500 10px var(--font-mono)" };
 
 /**
  * 骨架外壳。除了页面容器,它还带 200ms 的显形闸(画板 2i 的实现备注:

@@ -20,11 +20,10 @@ import { mono } from "@/lib/styles";
 
 const primaryBtn: CSSProperties = {
   display: "flex", alignItems: "center", height: 32, padding: "0 16px",
-  background: "var(--accent)", borderWidth: 1, borderStyle: "solid", borderColor: "var(--accent)",
-  // 字色取 `--bg` 而不是写死 #ffffff:亮色下 `--bg` 就是 #ffffff、与画板 2k 一字不差;
-  // 暗色下 `--accent` 变成浅蓝 #60a5fa,白字压上去只有 ~2:1 的对比度(本机开暗色实测),
-  // 取 `--bg`(#1a1a1a)才读得清。画板只画了亮色,这一条是暗色下的必要推导,不改亮色观感。
-  color: "var(--bg)", borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: "pointer",
+  background: "var(--text)", borderWidth: 1, borderStyle: "solid", borderColor: "var(--text)",
+  // 字色取 `--bg-panel`:亮色下是 #ffffff(配黑底),暗色下是 #1c1c1c(配 #f4f5f6 浅底),
+  // hover 切到 `--accent-hover`(#0044cc / #7aa5ff)时对比度均 > 7:1。
+  color: "var(--bg-panel)", borderRadius: 0, fontSize: 12, fontWeight: 500, cursor: "pointer",
   whiteSpace: "nowrap", boxSizing: "border-box", fontFamily: "inherit", textDecoration: "none",
 };
 
@@ -34,8 +33,8 @@ function primaryEnter(e: React.MouseEvent<HTMLElement>) {
 }
 
 function primaryLeave(e: React.MouseEvent<HTMLElement>) {
-  e.currentTarget.style.background = "var(--accent)";
-  e.currentTarget.style.borderColor = "var(--accent)";
+  e.currentTarget.style.background = "var(--text)";
+  e.currentTarget.style.borderColor = "var(--text)";
 }
 
 const secondaryLink: CSSProperties = { fontSize: 12, color: "var(--text-muted)", textDecoration: "none" };
@@ -88,10 +87,10 @@ export function StatusScreen({
     <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 32px" }}>
       <div className="m-status" style={{ width: 460, maxWidth: "100%" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ width: 10, height: 10, borderRadius: 4, background: dot, flex: "none" }} />
-          <span style={{ ...mono(10, 600), color: "var(--text-dim)", letterSpacing: "0.08em" }}>{code}</span>
+          <span style={{ width: 10, height: 10, borderRadius: 0, background: dot, flex: "none" }} />
+          <span style={{ ...mono(10, 500), color: "var(--text-dim)", letterSpacing: "0.08em" }}>{code}</span>
         </div>
-        <div className="m-status-title" style={{ fontSize: 16, fontWeight: 650, marginTop: 12 }}>{title}</div>
+        <div className="m-status-title" style={{ fontSize: 16, fontWeight: 500, marginTop: 12 }}>{title}</div>
         <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.7, marginTop: 8, textWrap: "pretty" }}>
           {description}
         </div>
@@ -130,7 +129,7 @@ export function CopyableId({ text }: { text: string }) {
     <div
       style={{
         display: "flex", alignItems: "center", gap: 10, background: "var(--bg-panel)",
-        border: "1px solid var(--border)", borderRadius: 6, padding: "7px 10px", marginTop: 22,
+        border: "1px solid var(--border)", borderRadius: 0, padding: "7px 10px", marginTop: 22,
       }}
     >
       <span style={{ ...mono(11), color: "var(--text-dim)", flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -148,7 +147,7 @@ export function CopyableId({ text }: { text: string }) {
         }}
         style={{
           display: "flex", alignItems: "center", gap: 4, fontSize: 11, cursor: "pointer",
-          borderRadius: 5, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
+          borderRadius: 0, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
         }}
         onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.color = "var(--accent)"; e.currentTarget.style.background = "var(--bg-hover)"; } }}
         onMouseLeave={(e) => { e.currentTarget.style.color = copied ? "var(--ok-text)" : "var(--text-dim)"; e.currentTarget.style.background = "transparent"; }}
