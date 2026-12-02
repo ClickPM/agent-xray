@@ -24,8 +24,8 @@ export const dynamic = "force-dynamic";
 
 const ghostLink = {
   display: "flex", alignItems: "center", height: 32, padding: "0 14px",
-  background: "var(--bg-hover)", border: "1px solid var(--border)", color: "var(--text-muted)",
-  borderRadius: 7, fontSize: 12, whiteSpace: "nowrap", boxSizing: "border-box",
+  background: "var(--border)", border: "1px solid transparent", color: "var(--text)",
+  borderRadius: 0, fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", boxSizing: "border-box",
   textDecoration: "none",
 } as const;
 
@@ -106,12 +106,12 @@ export default async function AboutPage() {
             {/* 移动端不渲染这枚按钮(所有者裁定 2026-09-10,按画板 4r):@名 本身就是同一个链接,
                 358 宽里再挂一枚 ghost 按钮只会把头像行挤成三段。桌面照旧。 */}
             {gh && (
-              <a href={gh} target="_blank" rel="noreferrer" className="m-hide-narrow" style={ghostLink}>
+              <a href={gh} target="_blank" rel="noreferrer" className="m-hide-narrow ghost-v2-link" style={ghostLink}>
                 GitHub ↗
               </a>
             )}
             {origin && (
-              <a href={origin} target="_blank" rel="noreferrer" style={ghostLink}>
+              <a href={origin} target="_blank" rel="noreferrer" className="ghost-v2-link" style={ghostLink}>
                 origin ↗
               </a>
             )}
@@ -165,7 +165,7 @@ export default async function AboutPage() {
                   rel="noreferrer"
                   className="repo-card"
                   style={{
-                    border: "1px solid var(--border)", borderRadius: 7, padding: 14,
+                    border: "1px solid var(--border)", borderRadius: 0, padding: 14,
                     boxSizing: "border-box", color: "var(--text)", display: "block", textDecoration: "none",
                   }}
                 >
@@ -188,7 +188,7 @@ export default async function AboutPage() {
                 target="_blank"
                 rel="noreferrer"
                 style={{
-                  border: "1px dashed var(--border)", borderRadius: 7, display: "flex",
+                  border: "1px dashed var(--border)", borderRadius: 0, display: "flex",
                   alignItems: "center", justifyContent: "center", minHeight: 110, textDecoration: "none",
                 }}
               >
@@ -202,7 +202,7 @@ export default async function AboutPage() {
         <div style={{ marginTop: 42 }}>
           {about.langBar.length > 0 && (
             <>
-              <div style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", border: "1px solid var(--border)" }} className="m-langbar">
+              <div style={{ display: "flex", height: 8, borderRadius: 0, overflow: "hidden", border: "1px solid var(--border)" }} className="m-langbar">
                 {about.langBar.map((l) => (
                   <div key={l.name} style={{ height: 8, background: l.color, width: `${l.pct}%` }} />
                 ))}

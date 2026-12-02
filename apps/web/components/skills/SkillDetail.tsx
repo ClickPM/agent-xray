@@ -45,8 +45,8 @@ const BADGE_TEXT = { own: "自研", curated: "精选" } as const;
 /** 画板 2g 的 ghost 按钮(与 About 页 GitHub 按钮同款) */
 const ghostLink: CSSProperties = {
   display: "flex", alignItems: "center", height: 32, padding: "0 14px",
-  background: "var(--bg-hover)", border: "1px solid var(--border)", color: "var(--text-muted)",
-  borderRadius: 7, fontSize: 12, whiteSpace: "nowrap", boxSizing: "border-box", textDecoration: "none",
+  background: "var(--border)", borderWidth: 1, borderStyle: "solid", borderColor: "transparent", color: "var(--text)",
+  borderRadius: 0, fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", boxSizing: "border-box", textDecoration: "none",
 };
 
 /** mono 10px 字距 0.08em 的小标题(INSTALL / FILES;同 1g 的 INPUT/OUTPUT) */
@@ -121,7 +121,7 @@ function TreeRow({
       style={{
         display: "flex", alignItems: "center", gap: 6, height: 26,
         // 画板 2g:根 8px,每层缩进 12px
-        padding: `0 8px 0 ${8 + 12 * depth}px`, borderRadius: 5,
+        padding: `0 8px 0 ${8 + 12 * depth}px`, borderRadius: 0,
         font: `${bold ? 600 : 400} 12px var(--font-mono)`, color: "var(--text)",
         cursor: "pointer", whiteSpace: "nowrap", boxSizing: "border-box",
         background: selected ? "var(--bg-selected)" : "transparent",
@@ -164,7 +164,7 @@ function CopyButton({ copied, onClick }: { copied: boolean; onClick: () => void 
       onClick={onClick}
       style={{
         display: "flex", alignItems: "center", gap: 4, fontSize: 11, cursor: "pointer",
-        borderRadius: 5, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
+        borderRadius: 0, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
       }}
       onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.color = "var(--accent)"; e.currentTarget.style.background = "var(--bg-hover)"; } }}
       onMouseLeave={(e) => { e.currentTarget.style.color = copied ? "var(--ok-text)" : "var(--text-dim)"; e.currentTarget.style.background = "transparent"; }}
@@ -266,7 +266,7 @@ export function SkillDetail({
           style={{
             display: "flex", alignItems: "center", gap: 8, width: "100%",
             minHeight: 44, padding: "8px 16px", paddingLeft: 16 + depth * 14,
-            background: n.path === cur ? "rgba(37,99,235,0.06)" : "transparent",
+            background: n.path === cur ? "rgba(0,85,255,0.06)" : "transparent",
             border: "none", textAlign: "left",
           }}
         >
@@ -323,7 +323,7 @@ export function SkillDetail({
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginTop: 22 }} className="m-skill-head">
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ ...mono(22, 650), letterSpacing: "-0.01em" }}>{skill.name}</span>
+              <span style={{ ...mono(22, 500), letterSpacing: "-0.01em" }}>{skill.name}</span>
               <Badge color={BADGE_COLOR[skill.sourceType]} className="m-badge">{BADGE_TEXT[skill.sourceType]}</Badge>
             </div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, marginTop: 6, maxWidth: 640 }}>{skill.summary}</div>
@@ -358,9 +358,9 @@ export function SkillDetail({
         </div>
 
         {/* INSTALL */}
-        <div style={{ marginTop: 22, background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 7, padding: "12px 14px" }} className="m-install">
+        <div style={{ marginTop: 22, background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, padding: "12px 14px" }} className="m-install">
           <div style={sectionLabel}>INSTALL</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 6, padding: "7px 10px" }} className="m-install-cmd">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 0, padding: "7px 10px" }} className="m-install-cmd">
             <span className="m-install-text" style={{ ...mono(12), flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               npx skills add {skill.repo} <span style={{ color: "var(--text-dim)" }}>--skill</span> {skill.name}
             </span>
@@ -416,7 +416,7 @@ export function SkillDetail({
                     flex: "none",
                     height: 32,
                     padding: "0 14px",
-                    borderRadius: 16,
+                    borderRadius: 0,
                     border: "none",
                     background: on ? "var(--accent)" : "var(--m-fill)",
                     color: on ? "#ffffff" : "var(--text)",
@@ -430,7 +430,7 @@ export function SkillDetail({
           </div>
 
           {file && (
-            <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }} className="m-preview">
+            <div style={{ border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden", minWidth: 0 }} className="m-preview">
               <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)" }}>
                 <span style={{ ...mono(11, 650), color: "var(--text-muted)" }}>{file.path}</span>
                 <span style={{ ...mono(11), color: "var(--text-dim)", flex: 1 }}>
@@ -470,7 +470,7 @@ export function SkillDetail({
             带嵌套目录的 skill 里 `scripts/run.py` 与 `references/run.py` 会双双显示成
             无法区分的 `run.py`(本轮 codex 第 2 轮 P2)。这里复用桌面同一份
             `buildTree` 产物,只把行高换成触控尺寸:树是纯触控目标,不是数据密度区。 */}
-        <div style={{ margin: "0 16px 16px", borderRadius: 16, background: "var(--bg-panel)", overflow: "hidden" }}>
+        <div style={{ margin: "0 16px 16px", borderRadius: 0, background: "var(--bg-panel)", overflow: "hidden" }}>
           {renderMobileTree(tree, 0)}
         </div>
       </Sheet>
@@ -481,11 +481,11 @@ export function SkillDetail({
 function ghostEnter(e: React.MouseEvent<HTMLAnchorElement>) {
   e.currentTarget.style.background = "var(--bg-selected)";
   e.currentTarget.style.color = "var(--accent)";
-  e.currentTarget.style.borderColor = "rgba(37,99,235,0.35)";
+  e.currentTarget.style.borderColor = "rgba(0,85,255,0.35)";
 }
 
 function ghostLeave(e: React.MouseEvent<HTMLAnchorElement>) {
-  e.currentTarget.style.background = "var(--bg-hover)";
-  e.currentTarget.style.color = "var(--text-muted)";
-  e.currentTarget.style.borderColor = "var(--border)";
+  e.currentTarget.style.background = "var(--border)";
+  e.currentTarget.style.color = "var(--text)";
+  e.currentTarget.style.borderColor = "transparent";
 }

@@ -41,8 +41,8 @@ export function RssModal({
       <div
         style={{
           position: "fixed", left: "50%", top: 110, transform: "translateX(-50%)", width: 480,
-          maxWidth: "calc(100vw - 32px)", background: "var(--bg)", border: "1px solid var(--border)",
-          borderRadius: 8, boxShadow: "0 20px 60px rgba(0,0,0,0.4)", overflow: "hidden", zIndex: 51,
+          maxWidth: "calc(100vw - 32px)", background: "var(--bg-panel)", border: "1px solid var(--border)",
+          borderRadius: 0, boxShadow: "0 20px 60px rgba(0,0,0,0.4)", overflow: "hidden", zIndex: 51,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", padding: "14px 16px", borderBottom: "1px solid var(--border)" }}>
@@ -51,7 +51,7 @@ export function RssModal({
             onClick={onClose}
             style={{
               display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24,
-              color: "var(--text-dim)", borderRadius: 5, cursor: "pointer", fontSize: 14,
+              color: "var(--text-dim)", borderRadius: 0, cursor: "pointer", fontSize: 14,
               background: "none", border: "none",
             }}
             onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text)"; }}
@@ -65,20 +65,20 @@ export function RssModal({
             <div
               key={rc.url}
               style={{
-                display: "flex", alignItems: "center", gap: 10, padding: "9px 8px", borderRadius: 6,
+                display: "flex", alignItems: "center", gap: 10, padding: "9px 8px", borderRadius: 0,
                 borderTop: i === 1 ? "1px solid var(--bg-hover)" : "none",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-panel)")}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
-              <span style={{ width: 9, height: 9, borderRadius: 3, background: rc.dot, flex: "none", margin: "0 2px" }} />
+              <span style={{ width: 9, height: 9, borderRadius: 0, background: rc.dot, flex: "none", margin: "0 2px" }} />
               <span style={{ fontSize: 13, fontWeight: rc.main ? 600 : 400, width: 64, flex: "none" }}>{rc.name}</span>
               <span style={{ ...mono(11), color: "var(--text-dim)", flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{rc.url}</span>
               <button
                 onClick={() => copy(rc.url, rc.href)}
                 style={{
                   display: "flex", alignItems: "center", gap: 4, fontSize: 11, cursor: "pointer",
-                  borderRadius: 5, padding: "2px 6px", background: "none", border: "none",
+                  borderRadius: 0, padding: "2px 6px", background: "none", border: "none",
                   color: copied === rc.url ? "var(--ok-text)" : "var(--text-dim)",
                 }}
                 onMouseEnter={(e) => { if (copied !== rc.url) { e.currentTarget.style.color = "var(--accent)"; e.currentTarget.style.background = "var(--bg-hover)"; } }}

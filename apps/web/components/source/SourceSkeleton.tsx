@@ -57,8 +57,8 @@ export function SourceSkeleton() {
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginTop: 22 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, height: 29 }}>
-              <Bar w={150} h={22} radius={6} pulse />
-              <Bar w={34} h={16} />
+              <Bar w={150} h={22} radius={0} pulse />
+              <Bar w={34} h={16} radius={0} />
             </div>
             <div style={{ maxWidth: 640, marginTop: 6 }}>
               <Line h={21}><Bar w={420} /></Line>
@@ -66,7 +66,7 @@ export function SourceSkeleton() {
             <Line h={15} style={{ marginTop: 10 }}><Bar w={330} h={10} /></Line>
           </div>
           <div style={{ display: "flex", gap: 8, flex: "none", paddingTop: 2 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 90, height: 32, background: "var(--bg-hover)", border: "1px solid var(--border)", borderRadius: 7, boxSizing: "border-box" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 90, height: 32, background: "var(--bg-hover)", border: "1px solid var(--border)", borderRadius: 0, boxSizing: "border-box" }}>
               <Bar w={52} h={10} tone="onGrey" />
             </div>
           </div>
@@ -83,7 +83,7 @@ export function SourceSkeleton() {
             </div>
           </div>
 
-          <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }}>
+          <div style={{ border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)", height: 31, boxSizing: "border-box" }}>
               <Bar w={150} tone="onGrey" />
               <Bar w={132} h={10} tone="onGrey" />

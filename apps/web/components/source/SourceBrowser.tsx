@@ -43,18 +43,18 @@ export interface SourceFileView {
 /** 画板 2n 的 ghost 按钮(与 Skills 详情页 GitHub 按钮同款) */
 const ghostLink: CSSProperties = {
   display: "flex", alignItems: "center", height: 32, padding: "0 14px",
-  background: "var(--bg-hover)", border: "1px solid var(--border)", color: "var(--text-muted)",
-  borderRadius: 7, fontSize: 12, whiteSpace: "nowrap", boxSizing: "border-box", textDecoration: "none",
+  background: "var(--border)", borderWidth: 1, borderStyle: "solid", borderColor: "transparent", color: "var(--text)",
+  borderRadius: 0, fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", boxSizing: "border-box", textDecoration: "none",
 };
 const ghostEnter = (e: React.MouseEvent<HTMLElement>) => {
   e.currentTarget.style.background = "var(--bg-selected)";
   e.currentTarget.style.color = "var(--accent)";
-  e.currentTarget.style.borderColor = "rgba(37,99,235,0.35)";
+  e.currentTarget.style.borderColor = "rgba(0,85,255,0.35)";
 };
 const ghostLeave = (e: React.MouseEvent<HTMLElement>) => {
-  e.currentTarget.style.background = "var(--bg-hover)";
-  e.currentTarget.style.color = "var(--text-muted)";
-  e.currentTarget.style.borderColor = "var(--border)";
+  e.currentTarget.style.background = "var(--border)";
+  e.currentTarget.style.color = "var(--text)";
+  e.currentTarget.style.borderColor = "transparent";
 };
 
 /** mono 10px 字距 0.08em 的小标题(FILES;同 2g) */
@@ -88,7 +88,7 @@ function Chevron({ open }: { open: boolean }) {
 /** 画板 2n:行高 26 / 根 8px、每层缩进 12 / 圆角 5 / 选中 `--bg-selected` + 600 / hover `--bg-hover` */
 const rowStyle = (depth: number, selected: boolean): CSSProperties => ({
   display: "flex", alignItems: "center", gap: 6, height: 26,
-  padding: `0 8px 0 ${8 + 12 * depth}px`, borderRadius: 5,
+  padding: `0 8px 0 ${8 + 12 * depth}px`, borderRadius: 0,
   font: `${selected ? 600 : 400} 12px var(--font-mono)`, color: "var(--text)",
   cursor: "pointer", whiteSpace: "nowrap", boxSizing: "border-box",
   background: selected ? "var(--bg-selected)" : "transparent", textDecoration: "none",
@@ -145,7 +145,7 @@ function CopyButton({ copied, onClick }: { copied: boolean; onClick: () => void 
       onClick={onClick}
       style={{
         display: "flex", alignItems: "center", gap: 4, fontSize: 11, cursor: "pointer",
-        borderRadius: 5, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
+        borderRadius: 0, padding: "2px 6px", color: copied ? "var(--ok-text)" : "var(--text-dim)",
       }}
       onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.color = "var(--accent)"; e.currentTarget.style.background = "var(--bg-hover)"; } }}
       onMouseLeave={(e) => { e.currentTarget.style.color = copied ? "var(--ok-text)" : "var(--text-dim)"; e.currentTarget.style.background = "transparent"; }}
@@ -249,7 +249,7 @@ export function SourceBrowser({
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginTop: 22 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ ...mono(22, 650), letterSpacing: "-0.01em" }}>{isIndex ? snapshot.repo : fileName}</span>
+              <span style={{ ...mono(22, 500), letterSpacing: "-0.01em" }}>{isIndex ? snapshot.repo : fileName}</span>
               <Badge color="var(--text-dim)">MIT</Badge>
             </div>
             <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, marginTop: 6, maxWidth: 640 }}>{TAGLINE}</div>
@@ -276,7 +276,7 @@ export function SourceBrowser({
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>{renderTree(tree, 0)}</div>
           </div>
 
-          <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }}>
+          <div style={{ border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden", minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)" }}>
               <span style={{ ...mono(11, 650), color: "var(--text-muted)" }}>{file.path}</span>
               <span style={{ ...mono(11), color: "var(--text-dim)", flex: 1 }}>

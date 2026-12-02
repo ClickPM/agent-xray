@@ -49,7 +49,7 @@ interface ParsedDeck {
 
 const shellStyle: CSSProperties = {
   border: "1px solid var(--border)",
-  borderRadius: 7,
+  borderRadius: 0,
   overflow: "hidden",
   background: "var(--bg)",
   boxShadow: "0 1px 0 rgba(0,0,0,0.03)",
@@ -70,7 +70,7 @@ const badgeStyle: CSSProperties = {
   color: "var(--text-muted)",
   background: "var(--bg)",
   border: "1px solid var(--border)",
-  borderRadius: 4,
+  borderRadius: 0,
   padding: "1px 6px",
   flex: "none",
 };
@@ -79,7 +79,7 @@ const actionBtn: CSSProperties = {
   ...mono(11),
   height: 24,
   padding: "0 7px",
-  borderRadius: 5,
+  borderRadius: 0,
   border: "1px solid var(--border)",
   background: "var(--bg)",
   color: "var(--text-muted)",
@@ -1049,7 +1049,7 @@ export function PptxPreview({
                       onClick={() => setIndex(si)}
                       style={{
                         padding: 3,
-                        borderRadius: 5,
+                        borderRadius: 0,
                         border: active ? "2px solid var(--accent)" : "1px solid var(--border)",
                         background: "var(--bg)",
                         cursor: "pointer",
@@ -1104,7 +1104,7 @@ export function PptxPreview({
               maxWidth: 1440,
               background: "var(--bg)",
               border: "1px solid var(--border)",
-              borderRadius: 7,
+              borderRadius: 0,
               overflow: "hidden",
               display: "flex",
               flexDirection: "column",

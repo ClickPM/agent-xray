@@ -32,7 +32,7 @@ function ButtonBlock({ w, inner }: { w: number; inner: number }) {
       style={{
         display: "flex", alignItems: "center", justifyContent: "center",
         width: w, height: 32, background: "var(--bg-hover)",
-        border: "1px solid var(--border)", borderRadius: 7, boxSizing: "border-box",
+        border: "1px solid var(--border)", borderRadius: 0, boxSizing: "border-box",
       }}
     >
       <Bar w={inner} h={10} tone="onGrey" />
@@ -89,8 +89,8 @@ export default function SkillLoading() {
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginTop: 22 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, height: 29 }}>
-              <Bar w={260} h={22} radius={6} pulse />
-              <Bar w={34} h={16} />
+              <Bar w={260} h={22} radius={0} pulse />
+              <Bar w={34} h={16} radius={0} />
             </div>
             <div style={{ maxWidth: 640, marginTop: 6 }}>
               <Line h={21}><Bar w={640} /></Line>
@@ -105,9 +105,9 @@ export default function SkillLoading() {
         </div>
 
         {/* INSTALL —— 小标题是固定文案,真实渲染;命令未到,不画 copy(复制只会拿到空串) */}
-        <div style={{ marginTop: 22, background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 7, padding: "12px 14px" }} className="m-install">
+        <div style={{ marginTop: 22, background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, padding: "12px 14px" }} className="m-install">
           <div style={sectionLabel}>INSTALL</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 6, padding: "7px 10px" }} className="m-install-cmd">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 0, padding: "7px 10px" }} className="m-install-cmd">
             <Bar w={420} h={12} pulse />
           </div>
           <Line h={17} style={{ marginTop: 8 }}><Bar w={330} h={10} tone="onGrey" /></Line>
@@ -117,16 +117,16 @@ export default function SkillLoading() {
         <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0,1fr)", gap: 32, marginTop: 26, alignItems: "start" }} className="m-skill-grid">
           {/* R-MOBILE:桌面的 240px 树列在窄屏不渲染 —— 内容侧同样隐藏它(改由 chip 条 +
               树 Sheet 承担),骨架必须跟着隐藏,否则内容到达那一刻会掉一整列(画板 4s)。 */}
-          {/* chip 条骨架:三枚 32 高胶囊 —— 内容到达后这里就是横滚的文件 chip 条,
+          {/* chip 条骨架:三枚 32 高直角 chip —— 内容到达后这里就是横滚的文件 chip 条,
               外形一致才不会跳版(画板 4s) */}
           <div className="m-show-narrow m-chips" aria-hidden>
             {/* ⚠️ 用**百分比**不用像素:三枚固定宽(90+132+108+16 间距 = 346)在 320 视口下
                 超出 288 的内容宽,会把整页顶出横向滚动条 —— 而画板 4s 明写「加载态里
                 没有真实内容,横滚容器留到内容到达后再出现」,不能靠给骨架加横滚兜底。
                 百分比之和 94% + 两道 8px 间距,320 与 430 下都收得住。 */}
-            <Bar w="26%" h={32} radius={16} />
-            <Bar w="38%" h={32} radius={16} />
-            <Bar w="30%" h={32} radius={16} />
+            <Bar w="26%" h={32} radius={0} />
+            <Bar w="38%" h={32} radius={0} />
+            <Bar w="30%" h={32} radius={0} />
           </div>
           <div className="m-hide-narrow">
             <div style={sectionLabel}>FILES</div>
@@ -149,15 +149,15 @@ export default function SkillLoading() {
             </div>
           </div>
 
-          {/* 预览卡:边框 / 圆角 / 头部条是容器,保留实体;只有文件名、元信息与正文是骨架 */}
-          <div style={{ border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }} className="m-preview">
+          {/* 预览卡:边框 / 头部条是容器,保留实体;只有文件名、元信息与正文是骨架 */}
+          <div style={{ border: "1px solid var(--border)", borderRadius: 0, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)", minWidth: 0 }} className="m-preview">
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)", height: 31, boxSizing: "border-box" }}>
               <Bar w={68} tone="onGrey" />
               <Bar w={150} h={10} tone="onGrey" />
             </div>
             <div style={{ padding: "4px 24px 24px" }}>
               {/* frontmatter 键值块 */}
-              <div style={{ background: "var(--bg-panel)", borderRadius: 6, padding: "10px 12px", marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ background: "var(--bg-panel)", borderRadius: 0, padding: "10px 12px", marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   <Bar w={44} h={10} tone="onGrey" />
                   <Bar w={180} h={10} tone="onGrey" />
@@ -168,14 +168,14 @@ export default function SkillLoading() {
                 </div>
               </div>
 
-              <Line h={25} style={{ marginTop: 30 }}><Bar w={210} h={16} radius={5} /></Line>
+              <Line h={25} style={{ marginTop: 30 }}><Bar w={210} h={16} radius={0} /></Line>
               <div style={{ marginTop: 12 }}>
                 <Line h={25}><Bar w="100%" /></Line>
                 <Line h={25}><Bar w="94%" /></Line>
                 <Line h={25}><Bar w="62%" /></Line>
               </div>
 
-              <Line h={25} style={{ marginTop: 30 }}><Bar w={150} h={16} radius={5} /></Line>
+              <Line h={25} style={{ marginTop: 30 }}><Bar w={150} h={16} radius={0} /></Line>
               <div style={{ marginTop: 12 }}>
                 <Line h={25}><Bar w="97%" /></Line>
                 <Line h={25}><Bar w="88%" /></Line>
@@ -183,7 +183,7 @@ export default function SkillLoading() {
               </div>
 
               {/* 一块代码卡片形状:等长横条会让人以为页面坏了,轮廓要读起来像一份文档 */}
-              <div style={{ border: "1px solid var(--border)", borderRadius: 7, marginTop: 14, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)" }}>
+              <div style={{ border: "1px solid var(--border)", borderRadius: 0, marginTop: 14, overflow: "hidden", boxShadow: "0 1px 0 rgba(0,0,0,0.03)" }}>
                 <div style={{ display: "flex", alignItems: "center", padding: "6px 12px", background: "var(--bg-panel)", borderBottom: "1px solid var(--border)", height: 27, boxSizing: "border-box" }}>
                   <Bar w={44} h={10} tone="onGrey" />
                 </div>

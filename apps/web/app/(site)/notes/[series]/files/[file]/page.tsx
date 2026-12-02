@@ -44,7 +44,7 @@ export default async function NotesFilePreviewPage({
           <span style={{ color: "var(--text-muted)" }}>{displayTitle}</span>
         </div>
 
-        <h1 style={{ fontSize: 22, fontWeight: 650, lineHeight: 1.4, marginTop: 18, marginBottom: 0 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.4, marginTop: 18, marginBottom: 0 }}>
           {displayTitle}
         </h1>
         <div style={{ ...mono(11), color: "var(--text-dim)", marginTop: 8 }}>

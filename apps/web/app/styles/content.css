@@ -1,3 +1,35 @@
+/* ── Notes 首页 / 系列目录 / About 桌面交互与换肤过渡(v2) ───────────────── */
+.notes-card,
+.notes-hero-idx,
+.notes-latest-cell {
+  background: var(--bg-panel);
+  transition: background 150ms var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .notes-card:hover,
+  .notes-hero-idx:hover,
+  .notes-latest-cell:hover {
+    background: var(--bg-hover);
+  }
+  .notes-card-dark:hover {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  .chapter-row:hover {
+    background: var(--bg-panel);
+  }
+  .repo-card:hover {
+    background: var(--bg-panel);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important;
+  }
+  .ghost-v2-link:hover {
+    background: var(--bg-selected) !important;
+    color: var(--accent) !important;
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important;
+  }
+}
+
 /* ── 内容页(Notes / Skills / About)的移动端版式 ────────────────────────────
    画板 4k–4r。这些页是 Server Component 渲染的静态内容,**用 CSS 重构而不是
    渲染两套 DOM**:章节页正文很长,两套会把 RSC 载荷翻倍 —— 那正是 R-PERF 刚
@@ -24,10 +56,10 @@
     margin-bottom: calc(-1 * var(--m-topbar-h));
   }
 
-  /* 一级页大标题(iOS Large Title)。桌面 20/650 → 34/700;副标题 13 → 15 */
+  /* 一级页大标题(iOS Large Title,v2 收口为 34/500);副标题 13 → 15 */
   .m-h1 {
     font-size: 34px !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
     letter-spacing: -0.02em;
     margin-top: 8px;
   }
@@ -36,18 +68,16 @@
     line-height: 1.6;
   }
 
-  /* 卡片网格 → iOS inset grouped 列表。
-     分类标题留在卡外当组头(画板 4k:iOS 分组列表的组头本来就在卡外),
-     所以这里只把 `.m-cards` 这一层变成分组卡。 */
+  /* 卡片网格 → v2 发丝线分组列表(直角 0)。 */
   .m-cards {
     grid-template-columns: 1fr !important;
     gap: 0 !important;
-    border-radius: 16px;
+    border-radius: 0;
     overflow: hidden;
     background: var(--bg-panel);
   }
   .m-cards > a {
-    /* ⚠️ 行是**透明**的,卡的 `--bg-panel` 才是可见底色(画板 4k:卡 #f5f5f5、行不设背景)。
+    /* ⚠️ 行是**透明**的,卡的 `--bg-panel` 才是可见底色(行不设背景)。
        把行做成白底等于把卡整个盖住 —— 单行分组时会完全看不出卡的边界。 */
     background: transparent !important;
     border: none !important;
@@ -105,25 +135,24 @@
   }
   .m-h2 {
     font-size: 22px !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
   }
-  /* ghost 按钮 → 整宽胶囊主按钮。`!important` 是因为 GhostButton 的尺寸与配色
-     全在内联 style 里(与桌面画板逐条对齐,不能改那份) */
+  /* ghost 按钮 → v2 整宽实底主按钮(直角 0 / 500)。 */
   .m-cta {
     width: 100% !important;
     height: 44px !important;
-    border-radius: 22px !important;
-    background: var(--accent) !important;
-    border-color: transparent !important;
-    color: #ffffff !important;
+    border-radius: 0 !important;
+    background: var(--text) !important;
+    border-color: var(--text) !important;
+    color: var(--bg-panel) !important;
     font-size: 15px !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
 
-  /* 章节列表:1px 描边 + r7 的容器 → 分组卡 r16 + 组内内缩分隔线 */
+  /* 章节列表:直角 0 分组卡 + 组内内缩分隔线 */
   .m-list {
     border: none !important;
-    border-radius: 16px !important;
+    border-radius: 0 !important;
     margin-top: 18px !important;
     background: var(--bg-panel);
   }
@@ -143,10 +172,10 @@
     height: 1px;
     background: var(--border);
   }
-  /* 置顶徽标:方角 r4 → 胶囊 r9(画板 4l) */
+  /* 置顶徽标:v2 直角 0(画板 4l) */
   .m-badge {
-    border-radius: 9px !important;
-    padding: 2px 8px !important;
+    border-radius: 0 !important;
+    padding: 2px 6px !important;
   }
 
   /* ── 运行时 Sheet · 事件详情(画板 4f)────────────────────────────────── */
@@ -186,15 +215,17 @@
   .m-status-title {
     font-size: 20px !important;
   }
-  /* 出口按钮:32 高 r7 → 44 高整宽胶囊。
-     这是**全站唯一的实心按钮层级**(2k 定的出口层级),移动端也只出现在这里
-     与 4l 的「从第 1 章开始读」。 */
+  /* 出口按钮:v2 44 高整宽直角主按钮 */
   .m-status-btn {
     width: 100%;
     height: 44px !important;
-    border-radius: 22px !important;
+    border-radius: 0 !important;
+    background: var(--text) !important;
+    border-color: var(--text) !important;
+    color: var(--bg-panel) !important;
     justify-content: center;
     font-size: 15px !important;
+    font-weight: 500 !important;
   }
 
   /* 键盘弹起时 Tab Bar 让位(iOS 惯例,画板 4b 标注)。
@@ -247,26 +278,29 @@
     flex: 1;
     justify-content: center;
     height: 44px !important;
-    border-radius: 22px !important;
+    border-radius: 0 !important;
     font-size: 14px !important;
-    background: var(--m-fill) !important;
+    font-weight: 500 !important;
+    background: var(--border) !important;
     border-color: transparent !important;
-    color: var(--accent) !important;
+    color: var(--text) !important;
   }
-  /* 最后一枚(下载 zip)是这一页的默认动作,升为品牌色实底主按钮 */
+  /* 最后一枚(下载 zip)是这一页的默认动作,升为实底反白主按钮 */
   .m-skill-actions > a:last-child {
-    background: var(--accent) !important;
-    color: #ffffff !important;
+    background: var(--text) !important;
+    border-color: var(--text) !important;
+    color: var(--bg-panel) !important;
+    font-weight: 500 !important;
   }
 
-  /* INSTALL:外框 r7 + 描边 → 分组卡 r16 无描边;内层命令行 r6 → r10 */
+  /* INSTALL:v2 直角 0 */
   .m-install {
     border: none !important;
-    border-radius: 16px !important;
+    border-radius: 0 !important;
     padding: 12px 16px !important;
   }
   .m-install-cmd {
-    border-radius: 10px !important;
+    border-radius: 0 !important;
   }
   /* 安装命令**横滚**而不是省略号截断:命令要能被完整读到才有意义
      (画板 4p:INSTALL 命令行 white-space:pre 横滚)。 */
@@ -296,9 +330,9 @@
     padding-right: 16px;
   }
 
-  /* 预览框保持内核层的 r7 与 1px 描边 —— 它装的是 markdown 与代码,不是 iOS 卡片 */
+  /* 预览框保持 1px 描边与直角 0 */
   .m-preview {
-    border-radius: 7px !important;
+    border-radius: 0 !important;
   }
 
   /* ── Skills 首页(画板 4o)与 About(画板 4r)────────────────────────── */
@@ -307,12 +341,10 @@
   .m-skill-name {
     font-size: 14px !important;
   }
-  /* 来源微徽标:方角 r4 → 胶囊 r9。**保留描边式**(border: 1px solid currentColor)——
-     它是全站唯一的描边徽标,用来和实底的 blocked / 修改 / 追加 区分:
-     那些是运行时事实,这个是来源标注(画板 4o 裁定)。 */
+  /* 来源微徽标:v2 直角 0 描边式(画板 4o 裁定)。 */
   .m-badge {
-    border-radius: 9px !important;
-    padding: 2px 8px !important;
+    border-radius: 0 !important;
+    padding: 2px 6px !important;
   }
 
   /* About 头像行(画板 4r / 5c①,R-MOBILE-2 按所有者裁定收口):
@@ -332,10 +364,10 @@
   .m-avatar {
     border: none !important;
   }
-  /* 「本站如何构建」五条:裸列表 → 分组卡里的五行,行首 · 保留(2e 的语汇) */
+  /* 「本站如何构建」五条:分组卡里的五行,直角 0 */
   .m-points {
     background: var(--bg-panel);
-    border-radius: 16px;
+    border-radius: 0;
     padding: 4px 16px !important;
     gap: 0 !important;
   }
@@ -379,8 +411,9 @@
   /* 正文排版 15/1.75(苹方与 SF 都站得住的中文行距);小标题 16 → 17/650。
      引用块、代码块、行内 mono 属**内核层,照搬桌面**,不在这里动。 */
   .m-chapter-body h1 {
-    font-size: 24px !important;
-    line-height: 1.35 !important;
+    font-size: 22px !important;
+    line-height: 1.4 !important;
+    font-weight: 500 !important;
   }
   /* `components/Markdown` **不套容器类**,正文元素直接落在 `.m-chapter-body` 下,
      所以这里按元素选。h1 是页面自己渲染的章节标题,不归 Markdown 管。 */
@@ -421,15 +454,18 @@
   .m-prevnext button {
     width: 100% !important;
     height: 44px !important;
-    border-radius: 22px !important;
+    border-radius: 0 !important;
     font-size: 14px !important;
-    background: var(--m-fill) !important;
+    font-weight: 500 !important;
+    background: var(--border) !important;
     border-color: transparent !important;
-    color: var(--accent) !important;
+    color: var(--text) !important;
   }
-  /* 最后一枚是「下一章」= 默认动作,升为品牌色实底主按钮 */
+  /* 最后一枚是「下一章」= 默认动作,升为实底反白主按钮 */
   .m-prevnext > *:last-child button {
-    background: var(--accent) !important;
-    color: #ffffff !important;
+    background: var(--text) !important;
+    border-color: var(--text) !important;
+    color: var(--bg-panel) !important;
+    font-weight: 500 !important;
   }
 }
